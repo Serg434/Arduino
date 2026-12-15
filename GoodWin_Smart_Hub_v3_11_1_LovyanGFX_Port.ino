@@ -2977,6 +2977,10 @@ void handleMqttSave() {
   int port = server.arg("port").toInt();
   if (port < 1 || port > 65535) { server.send(400, "text/plain", "Invalid MQTT port"); return; }
   if (enabled && host.isEmpty()) { server.send(400, "text/plain", "MQTT host required"); return; }
+  if (host.length() > 127 || user.length() > 63 || server.arg("password").length() > 95 || root.length() > 96) {
+    server.send(413, "text/plain", "MQTT settings exceed supported field limits");
+    return;
+  }
   if (root.isEmpty()) root = MQTT_DEFAULT_ROOT;
   while (root.startsWith("/")) root.remove(0, 1);
   while (root.endsWith("/")) root.remove(root.length() - 1);
@@ -2991,7 +2995,12 @@ void handleMqttSave() {
     LOG_ERR("MQTT settings save failed: cannot open NVS namespace");
     return;
   }
+  const bool oldEnabled = prefs.getBool("enabled", false);
+  const String oldHost = prefs.getString("host", "");
+  const uint16_t oldPort = prefs.getUShort("port", MQTT_DEFAULT_PORT);
+  const String oldUser = prefs.getString("user", "");
   String password = prefs.getString("pass", "");
+  const String oldRoot = prefs.getString("root", MQTT_DEFAULT_ROOT);
   if (server.hasArg("clear_password") && server.arg("clear_password") == "1") password = "";
   else {
     String suppliedPassword = server.arg("password");
@@ -2999,12 +3008,12 @@ void handleMqttSave() {
   }
 
   bool saved = true;
-  saved = (prefs.putBool("enabled", enabled) > 0) && saved;
-  saved = (prefs.putString("host", host) > 0) && saved;
-  saved = (prefs.putUShort("port", (uint16_t)port) > 0) && saved;
-  saved = (prefs.putString("user", user) > 0) && saved;
-  saved = (prefs.putString("pass", password) > 0) && saved;
-  saved = (prefs.putString("root", root) > 0) && saved;
+  if (oldEnabled != enabled) saved = (prefs.putBool("enabled", enabled) == 1) && saved;
+  if (oldHost != host) saved = (prefs.putString("host", host) == host.length()) && saved;
+  if (oldPort != (uint16_t)port) saved = (prefs.putUShort("port", (uint16_t)port) == 2) && saved;
+  if (oldUser != user) saved = (prefs.putString("user", user) == user.length()) && saved;
+  if (password != prefs.getString("pass", "")) saved = (prefs.putString("pass", password) == password.length()) && saved;
+  if (oldRoot != root) saved = (prefs.putString("root", root) == root.length()) && saved;
   prefs.end();
 
   if (!saved) {
