@@ -61,7 +61,7 @@ static const char *goodwinFlashModeName(FlashMode_t mode) {
 }
 
 // ============================================================
-// GoodWin Smart Hub v3.11.5-dev LovyanGFX atomic UI + local adaptive AI + immersive savers
+// GoodWin Smart Hub v3.12.0-dev · Atmosphere Control Plane · adaptive runtime
 // Matter node: LED dimmer + TFT dimmer + one climate endpoint with temperature and RH clusters.
 // Climate endpoint advertises the standard Temperature Sensor device type and exposes
 // Relative Humidity Measurement as an additional server cluster on the same endpoint.
@@ -292,7 +292,7 @@ uint32_t lastTftDrawAt = 0;
 uint8_t hubLayoutId = 0;
 uint8_t hubSaverId = 0;
 uint8_t hubOrientation = 0; // ST7735 rotation: 0..3 (portrait, landscape, inverted portrait, inverted landscape)
-static constexpr uint8_t HUB_SAVER_COUNT = 32;
+static constexpr uint8_t HUB_SAVER_COUNT = 33;
 static uint16_t hubSaverIdleSeconds = 60;
 static constexpr uint32_t HUB_SAVER_FRAME_MS = 40;
 static constexpr uint32_t HUB_SAVER_COMPLEX_FRAME_MS = 100;
@@ -415,12 +415,12 @@ static const char *HUB_LAYOUT_NAMES[] = {
   "Погода тёмная", "Погода светлая", "Часы аналоговые", "Часы цифровые", "Инфо 1", "Инфо 2",
   "Инфо 3", "Инфо 4", "Пустой экран", "Тестовый"
 };
-static const char *HUB_SAVER_NAMES[32] = {
+static const char *HUB_SAVER_NAMES[33] = {
   "Нет", "Часы", "Плавающая точка", "Звёзды", "Дождь", "Снег", "Облака", "Температура",
   "Волна", "Пульс", "Северное сияние", "DNA · Double Helix", "Туманность", "Матрица",
   "Кометные следы", "Светлячки", "Радар", "Планетарные орбиты", "Эквалайзер", "Призматический тоннель",
   "Фрактальный цветок", "Звёздный разгон", "Mystify 95", "Starfield Simulation", "3D Pipes Classic", "3D Maze Classic",
-  "UE5 · Neon Rift", "Plasma Field", "Lava Lamp", "Vortex Tunnel", "Rain on Glass", "Pixel Fire"
+  "UE5 · Neon Rift", "Plasma Field", "Lava Lamp", "Vortex Tunnel", "Rain on Glass", "Pixel Fire", "Орбитальные часы"
 };
 
 // ---------- Device identity (set before Matter.begin) ----------
@@ -1376,19 +1376,58 @@ body[data-theme="light"] .hub-switch{background:#fff;color:#263650;border-color:
 .system-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}.system-grid .status-item{padding:11px;min-width:0}.system-grid .status-value{font-size:14px;white-space:nowrap}@media(max-width:700px){.system-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .hub-weather-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}.hub-weather-metrics .status-item{padding:10px 11px}@media(max-width:700px){.hub-weather-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.app{padding:16px 12px 36px}.gw-tabs{top:0;backdrop-filter:blur(16px);background:linear-gradient(180deg,#080b14f7 82%,transparent)}.gw-tab{font-size:11px;padding:10px 13px}.card{padding:18px}.effects-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-main{grid-template-columns:1fr}}
 
+/* GOODWIN CONTROL PLANE · 3.12 visual system */
+:root{--bg:#070b13;--panel:#111a29;--line:#27384e;--txt:#edf4ff;--muted:#91a2ba;--cyan:#62e1ef;--green:#65e2b0;--yellow:#f7c66d;--radius:22px}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:142px}
+body{margin:0;min-height:100vh;color:var(--txt);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;background:radial-gradient(ellipse at 12% -8%,#1d6b8c2c,transparent 34%),radial-gradient(ellipse at 92% 3%,#6552b42a,transparent 31%),linear-gradient(180deg,#070b13,#0a1020 62%,#070b13)}
+body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(#8db8ff08 1px,transparent 1px),linear-gradient(90deg,#8db8ff08 1px,transparent 1px);background-size:38px 38px;mask-image:linear-gradient(#000 0%,transparent 84%)}
+.app{width:min(1440px,100%);margin:0 auto;padding:22px 28px 46px}
+.header{position:sticky;top:10px;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:13px 17px;border:1px solid #31425a;background:#0b1423ef;border-radius:20px;box-shadow:0 16px 42px #0005;backdrop-filter:blur(20px)}
+.brand{display:flex;align-items:center;gap:13px;min-width:0}.logo{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,#62e1ef,#6e82fa 58%,#a17af2);color:#07121d;font-size:23px;box-shadow:0 8px 26px #5b9cff38}
+.brand-name{font-size:15px;font-weight:800;letter-spacing:-.4px}.brand-sub{font-size:9px;color:#8da2bd;letter-spacing:1.9px;margin-top:4px}
+.header-tools{display:flex;align-items:center;gap:9px}.connection{display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid #31516a;border-radius:30px;background:#0e2030;color:#b9d8e6;font-size:10px;letter-spacing:1px}.dot,.pulse-dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 12px var(--green)}
+.theme-switch{display:flex;gap:3px;padding:3px;border:1px solid #2c405a;border-radius:30px;background:#0a1320}.theme-switch button{width:29px;height:27px;border:0;border-radius:50%;background:transparent;color:#9eb2cb}.theme-switch button.active{background:#203c56;color:#e8faff}
+.control-nav{position:sticky;top:82px;z-index:25;display:flex;gap:6px;overflow-x:auto;padding:10px 0 7px;margin:0 0 12px;scrollbar-width:none;background:linear-gradient(180deg,#070b13f5 75%,transparent)}.control-nav::-webkit-scrollbar{display:none}.control-nav a{flex:none;display:flex;align-items:center;gap:8px;padding:10px 14px;border:1px solid #273950;border-radius:13px;background:#0d1726d9;color:#a8bbd2;text-decoration:none;font-size:11px;transition:.2s}.control-nav a span{color:#5d829e;font-size:9px;font-weight:800}.control-nav a:hover,.control-nav a:focus-visible{border-color:#5dcede;background:#143044;color:#f0fbff;outline:none}
+.control-intro{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;padding:22px 4px 12px}.eyebrow,.view-heading>span{font-size:9px;font-weight:800;letter-spacing:2.4px;color:var(--cyan)}.control-intro h1{margin:8px 0 6px;font-size:clamp(25px,3.8vw,39px);letter-spacing:-1.5px;line-height:1.08}.control-intro p,.view-heading p{margin:0;color:#8fa1ba;font-size:12px}.intro-stamp{display:flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid #2b425b;border-radius:30px;background:#0d1828;color:#8fa8c2;font-size:9px;letter-spacing:1.1px;white-space:nowrap}
+.view-panel{margin-top:34px;scroll-margin-top:145px}.view-heading{display:flex;flex-direction:column;align-items:flex-start;gap:5px;margin:0 2px 14px}.view-heading h2{margin:0;font-size:19px;letter-spacing:-.5px}.view-heading p{font-size:11px}
+.grid-main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(250px,.65fr);gap:14px;align-items:stretch}
+.card{position:relative;min-width:0;overflow:hidden;padding:21px;border:1px solid #2b4059;border-radius:var(--radius);background:linear-gradient(145deg,#17263aee,#0c1524f5);box-shadow:0 16px 44px #0003,inset 0 1px #ffffff0a;backdrop-filter:blur(16px)}.card:after{content:"";position:absolute;right:-75px;top:-95px;width:180px;height:180px;border-radius:50%;border:1px solid #83caff10;box-shadow:0 0 0 18px #83caff06,0 0 0 38px #83caff04;pointer-events:none}
+.hero{padding:26px 28px;background:radial-gradient(ellipse at 85% 12%,#3f79a72c,transparent 42%),linear-gradient(145deg,#1b3048,#101a2b 68%,#10182b);border-color:#3a5671;min-height:100%}.hero .eyebrow{color:#6ee6f1}.hero-icon{width:56px;height:56px;display:grid;place-items:center;margin:15px 0 12px;border-radius:18px;background:linear-gradient(145deg,#f6d77b24,#f6d77b08);border:1px solid #f6d77b38;font-size:29px}.hero h1{font-size:clamp(25px,3vw,34px);letter-spacing:-1.1px;margin:0 0 5px}.hero-description{font-size:11px;color:#8fa7c2;margin-bottom:20px}
+.dimmer{padding:13px 14px;margin-top:11px;border:1px solid #2e4560;border-radius:15px;background:#0b1726a8}.dimmer-head{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#91a6c0;font-size:9px;letter-spacing:1.3px}.dimmer-value{color:#eff7ff;font-size:16px;font-variant-numeric:tabular-nums;letter-spacing:0}input[type=range]{width:100%;accent-color:#69dce9;cursor:pointer;margin:12px 0 4px}.dimmer-foot{display:flex;justify-content:space-between;color:#7187a2;font-size:8px;letter-spacing:.6px}
+.power-actions{display:flex;gap:9px;margin-top:17px}.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:9px 14px;border:1px solid #3a526e;border-radius:12px;background:linear-gradient(145deg,#172a40,#101b2c);color:#d9e8f7;font-size:11px;font-weight:700;text-decoration:none;cursor:pointer;transition:transform .18s,border-color .18s,filter .18s}.btn:hover{transform:translateY(-1px);border-color:#72dce9;filter:brightness(1.12)}.btn-primary{border-color:#68dce8;background:linear-gradient(110deg,#56dbe9,#7898ff 60%,#9a7df0);color:#07131f;box-shadow:0 8px 25px #5aafff30}.btn-danger{border-color:#8e4857;color:#ffb5bd;background:#351a28}.full{width:100%}
+.side-status{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-content:start}.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 15px}.section-head h2{margin:0;font-size:13px;letter-spacing:-.2px}.section-head>span,.section-head .eyebrow{color:#83a1bd;font-size:9px;letter-spacing:1.4px}.side-status .section-head{grid-column:1/-1}.status-item{min-width:0;padding:13px;border:1px solid #293f59;border-radius:14px;background:#0a1524a8}.status-label{color:#8198b4;font-size:9px;letter-spacing:1px}.status-value{margin-top:7px;color:#eff7ff;font-size:14px;font-weight:750;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.section{margin-top:14px;padding:22px}.hub-climate-grid{display:grid;grid-template-columns:1fr 1.25fr;gap:12px}.climate-zone{min-width:0;padding:16px;border:1px solid #2c435d;border-radius:17px;background:linear-gradient(145deg,#101f31,#0b1524)}.climate-zone-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:13px}.climate-zone-head h3{margin:4px 0 0;font-size:14px}.climate-zone-head>span{font-size:9px;color:#91a7c1}.hub-live{display:grid;grid-template-columns:1fr 1fr;gap:8px}.hub-live .status-item{padding:10px;background:#081321;border-color:#26394f}.hub-weather-metrics{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:12px}.hub-weather-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.hub-weather-tools label{font-size:10px;color:#91a7c1}.hub-note,.pair-note{color:#879ab3;font-size:10px;line-height:1.6}.hub-note{margin-top:13px}
+.effects-panel{overflow:hidden}.effect-tools{display:grid;gap:11px;margin-bottom:15px}.effect-search,.field,input.field,select.field{width:100%;min-height:39px;padding:10px 12px;border:1px solid #334b66;border-radius:12px;background:#091523;color:#e8f2ff;font-size:11px;outline:none}.field:focus,.effect-search:focus{border-color:#64dce9;box-shadow:0 0 0 3px #5bd8e91c}.effect-filters{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none}.filter-chip{flex:none;padding:8px 12px;border:1px solid #324a65;border-radius:30px;background:#0d1a2a;color:#9eb3cc;font-size:10px}.filter-chip.active{background:linear-gradient(100deg,#59dce9,#8596ff);color:#07131e;border-color:transparent;font-weight:800}.effects-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:9px}.effect{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-height:112px;padding:13px;border:1px solid #304762;border-radius:15px;background:linear-gradient(145deg,#182b42,#101b2b);color:#eaf3ff;text-align:left;cursor:pointer;transition:.2s}.effect:hover{transform:translateY(-3px);border-color:#65dce9;box-shadow:0 12px 25px #0004}.effect.active{border-color:#68e0ea;background:linear-gradient(145deg,#20445b,#242d55);box-shadow:0 0 0 1px #65dce933,0 0 24px #65dce91a}.effect-icon{font-size:22px;color:#7ce6f2}.effect-name{font-size:11px;font-weight:750}.effect-description{font-size:9px;color:#8da2bd;line-height:1.4}.warning{margin-top:14px;padding:10px 12px;border-left:2px solid #e8b65b;background:#2c2415;color:#d9bd87;font-size:10px}
+.hub-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.hub-control{display:flex;flex-direction:column;gap:7px;min-width:0;padding:14px;border:1px solid #2d435c;border-radius:15px;background:#0b1726}.hub-control label{font-size:10px;color:#a8bad0}.hub-control small{font-size:9px;color:#758ba5;line-height:1.5}.hub-switch{display:flex;align-items:center;gap:9px;padding:13px;border:1px solid #2d435c;border-radius:14px;background:#0b1726;color:#d9e7f7;font-size:11px}.integration-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.pair-code{padding:17px;border:1px solid #35516c;border-radius:16px;background:#091523;cursor:pointer}.pair-code strong{font-size:24px;letter-spacing:3px;color:#e9faff}.qr-wrap{display:flex;justify-content:center;margin-top:12px}.qr-wrap canvas,.qr-wrap img{max-width:160px;border-radius:12px}
+.wifi-current{display:flex;align-items:center;gap:13px;padding:15px;border:1px solid #36536f;border-radius:16px;background:linear-gradient(110deg,#123149,#17233e)}.wifi-orb{width:42px;height:42px;display:grid;place-items:center;border-radius:14px;background:#1a4560;color:#79e6f4;font-size:22px}.wifi-current-text{display:flex;flex:1;flex-direction:column;gap:4px;min-width:0}.wifi-current-text small{color:#7e9ab6;font-size:8px;letter-spacing:1.4px}.wifi-current-text strong{font-size:13px;overflow-wrap:anywhere}.wifi-current-text span{font-size:10px;color:#93a9c2}.wifi-form,.mqtt-form{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:14px}.wifi-form button,.mqtt-form button{grid-column:1/-1}.network-list{display:grid;gap:7px;margin-top:10px}.network-item{padding:12px;border:1px solid #2d4560;border-radius:12px;background:#0b1726}.scan-state{padding:10px;color:#8fa5be;font-size:10px}
+.system-monitor{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}.system-monitor .status-item{padding:12px}.serial-monitor{background:#07101b;border:1px solid #263a52;border-radius:14px;overflow:hidden}.serial-log{min-height:180px;max-height:360px;overflow:auto;padding:13px;color:#a9e3ca;font:10px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap}
+.help-card details{padding:12px;border:1px solid #2d435c;border-radius:13px;background:#0b1726;margin-top:8px}.help-card summary{cursor:pointer;color:#dbe9f7;font-size:11px;font-weight:700}.help-card details p{color:#91a5bd;font-size:10px;line-height:1.6}
+.footer{display:flex;justify-content:space-between;gap:12px;margin-top:28px;padding:14px 3px;border-top:1px solid #22354c;color:#6e829d;font-size:9px;letter-spacing:1.1px}.toast{position:fixed;right:22px;bottom:22px;z-index:50;padding:12px 16px;border:1px solid #4d718c;border-radius:12px;background:#102338;color:#e9f7ff;box-shadow:0 12px 35px #0008;opacity:0;transform:translateY(8px);pointer-events:none;transition:.2s}.toast.show{opacity:1;transform:translateY(0)}
+body[data-theme="light"]{background:radial-gradient(ellipse at 10% 0%,#d4f1f8,transparent 38%),#edf3f9;color:#17283d}body[data-theme="light"]:before{opacity:.35}body[data-theme="light"] .header,body[data-theme="light"] .control-nav{background:#f6f9fcef}body[data-theme="light"] .card{background:linear-gradient(145deg,#fff,#edf3f8);border-color:#d0dce8;box-shadow:0 12px 28px #49627c12}body[data-theme="light"] .status-item,body[data-theme="light"] .climate-zone,body[data-theme="light"] .hub-control,body[data-theme="light"] .field,body[data-theme="light"] .effect{background:#f4f8fc;color:#21364c;border-color:#d3dfeb}body[data-theme="light"] .status-value,body[data-theme="light"] .effect-name,body[data-theme="light"] .hero h1{color:#1b3048}body[data-theme="light"] .control-nav a{background:#fff;color:#405773}body[data-theme="light"] .view-heading p,body[data-theme="light"] .hub-note,body[data-theme="light"] .pair-note{color:#637b96}
+@media(max-width:900px){.app{padding:16px 16px 35px}.hub-climate-grid,.integration-grid{grid-template-columns:1fr}.system-monitor{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.app{padding:10px 11px 28px}.header{top:6px;padding:10px 11px;border-radius:16px}.brand-name{font-size:13px}.brand-sub{font-size:8px;letter-spacing:1px}.header-tools{gap:5px}.header-tools>.btn{padding:8px 9px;font-size:9px}.connection{padding:7px 8px;font-size:8px}.theme-switch button{width:24px;height:24px}.control-nav{top:67px;gap:5px}.control-nav a{padding:9px 11px;font-size:10px}.control-intro{display:block;padding:18px 3px 8px}.control-intro h1{font-size:27px}.intro-stamp{display:inline-flex;margin-top:12px}.grid-main{grid-template-columns:1fr}.side-status{grid-template-columns:1fr 1fr}.hub-climate-grid{grid-template-columns:1fr}.hub-weather-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.hub-controls,.integration-grid{grid-template-columns:1fr}.wifi-current{flex-wrap:wrap}.wifi-current .scan-button{width:100%}.wifi-form,.mqtt-form{grid-template-columns:1fr}.wifi-form button,.mqtt-form button{grid-column:auto}.system-monitor{grid-template-columns:1fr 1fr}.power-actions{flex-wrap:wrap}.power-actions .btn{flex:1}.footer{font-size:8px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 </style>
 </head>
-<body><div class="app">
-<header class="header"><div class="brand"><div class="logo">✦</div><div><div class="brand-name">GoodWin Smart Hub</div><div class="brand-sub">SMART HOME CONTROL · FIRMWARE 3.11.4 DEV</div></div></div><div class="header-tools"><a class="btn" href="/dashboard" style="text-decoration:none;display:inline-flex;align-items:center">◈ Dashboard</a><div class="theme-switch" aria-label="Тема интерфейса"><button type="button" id="themeAuto" title="Авто">A</button><button type="button" id="themeLight" title="Светлая">☼</button><button type="button" id="themeDark" title="Тёмная">☾</button></div><div class="connection"><span class="dot" id="connectionDot"></span><span id="connectionText">ONLINE</span></div></div></header>
-<div class="grid-main">
-<section class="card hero"><div class="eyebrow">Освещение · ESP32</div><div class="hero-icon" id="heroIcon">💡</div><h1 id="lightState">Загрузка...</h1><div class="hero-description" id="lightDescription">Подключение к устройству</div><div class="dimmer"><div class="dimmer-head"><span>ЯРКОСТЬ</span><strong class="dimmer-value" id="brightnessValue">80%</strong></div><input id="brightnessSlider" type="range" min="1" max="100" value="80" step="1" aria-label="Яркость светодиода"><div class="dimmer-foot"><span>МИНИМУМ</span><span>ПЛАВНОЕ PWM-УПРАВЛЕНИЕ</span><span>100%</span></div></div><div class="dimmer"><div class="dimmer-head"><span>СКОРОСТЬ ЭФФЕКТОВ</span><strong class="dimmer-value" id="speedValue">100%</strong></div><input id="speedSlider" type="range" min="25" max="300" value="100" step="5" aria-label="Скорость эффектов"><div class="dimmer-foot"><span>МЕДЛЕННО</span><span>ТЕМП АНИМАЦИИ</span><span>БЫСТРО</span></div></div><div class="power-actions"><button class="btn btn-primary" onclick="setPower(true)">Включить</button><button class="btn" onclick="setPower(false)">Выключить</button></div></section>
-<section class="card side-status"><div class="section-head"><h2>Устройство</h2><span>LIVE STATUS</span></div><div class="status-item"><div class="status-label">Wi-Fi</div><div class="status-value" id="wifiStatus">—</div></div><div class="status-item"><div class="status-label">IP-адрес</div><div class="status-value" id="ipStatus">—</div></div><div class="status-item"><div class="status-label">Matter</div><div class="status-value" id="matterStatus">—</div></div><div class="status-item"><div class="status-label">Сопряжение</div><div class="status-value" id="commissionStatus">—</div></div></section>
-</div>
-<section class="card section effects-panel"><div class="section-head"><div><div class="eyebrow">LIGHT ENGINE · 36 PRESETS</div><h2>Световые эффекты</h2></div><span id="effectCounter">36 РЕЖИМОВ</span></div>
+<body><div class="app"><header class="header"><div class="brand"><div class="logo">✦</div><div><div class="brand-name">GoodWin Smart Hub</div><div class="brand-sub">SMART HOME CONTROL · FIRMWARE 3.11.4 DEV</div></div></div><div class="header-tools"><a class="btn" href="/dashboard" style="text-decoration:none;display:inline-flex;align-items:center">◈ Dashboard</a><div class="theme-switch" aria-label="Тема интерфейса"><button type="button" id="themeAuto" title="Авто">A</button><button type="button" id="themeLight" title="Светлая">☼</button><button type="button" id="themeDark" title="Тёмная">☾</button></div><div class="connection"><span class="dot" id="connectionDot"></span><span id="connectionText">ONLINE</span></div></div></header><nav class="control-nav" aria-label="Разделы GoodWin">
+<a href="#overview"><span>01</span> Обзор</a><a href="#lighting"><span>02</span> Свет</a>
+<a href="#display"><span>03</span> Дисплей</a><a href="#network"><span>04</span> Сеть</a>
+<a href="#integrations"><span>05</span> Интеграции</a><a href="#system"><span>06</span> Система</a></nav>
+<div class="control-intro"><div><div class="eyebrow">GOODWIN / LOCAL CONTROL PLANE</div><h1>Домашняя среда под контролем</h1><p>Освещение, климат, связь и состояние устройства — в одном локальном интерфейсе.</p></div><div class="intro-stamp"><span class="pulse-dot"></span> ЛОКАЛЬНОЕ УПРАВЛЕНИЕ <b>·</b> ESP32</div></div>
+<main>
+<section id="overview" class="view-panel"><div class="view-heading"><span>01 / OVERVIEW</span><h2>Обзор устройства</h2><p>Текущее состояние дома и основные действия.</p></div><div class="grid-main"><section class="card hero"><div class="eyebrow">Освещение · ESP32</div><div class="hero-icon" id="heroIcon">💡</div><h1 id="lightState">Загрузка...</h1><div class="hero-description" id="lightDescription">Подключение к устройству</div><div class="dimmer"><div class="dimmer-head"><span>ЯРКОСТЬ</span><strong class="dimmer-value" id="brightnessValue">80%</strong></div><input id="brightnessSlider" type="range" min="1" max="100" value="80" step="1" aria-label="Яркость светодиода"><div class="dimmer-foot"><span>МИНИМУМ</span><span>ПЛАВНОЕ PWM-УПРАВЛЕНИЕ</span><span>100%</span></div></div><div class="dimmer"><div class="dimmer-head"><span>СКОРОСТЬ ЭФФЕКТОВ</span><strong class="dimmer-value" id="speedValue">100%</strong></div><input id="speedSlider" type="range" min="25" max="300" value="100" step="5" aria-label="Скорость эффектов"><div class="dimmer-foot"><span>МЕДЛЕННО</span><span>ТЕМП АНИМАЦИИ</span><span>БЫСТРО</span></div></div><div class="power-actions"><button class="btn btn-primary" onclick="setPower(true)">Включить</button><button class="btn" onclick="setPower(false)">Выключить</button></div></section><section class="card side-status"><div class="section-head"><h2>Устройство</h2><span>LIVE STATUS</span></div><div class="status-item"><div class="status-label">Wi-Fi</div><div class="status-value" id="wifiStatus">—</div></div><div class="status-item"><div class="status-label">IP-адрес</div><div class="status-value" id="ipStatus">—</div></div><div class="status-item"><div class="status-label">Matter</div><div class="status-value" id="matterStatus">—</div></div><div class="status-item"><div class="status-label">Сопряжение</div><div class="status-value" id="commissionStatus">—</div></div></section></div><section class="card section hub-climate-card" id="hubClimateCard"><div class="section-head"><div><div class="eyebrow">CLIMATE · LIVE DATA</div><h2>Климат дома и на улице</h2></div><span class="climate-live-dot">● LIVE</span></div>
+<div class="hub-climate-grid">
+ <div class="climate-zone hub-sensors-card" id="hubSensorsCard"><div class="climate-zone-head"><div><div class="eyebrow">INDOOR · DHT22</div><h3>В помещении</h3></div><span id="hubSensorState">Ожидание</span></div>
+  <div class="hub-live"><div class="status-item"><div class="status-label">Температура</div><div class="status-value" id="hubIndoorTemp">—</div></div><div class="status-item"><div class="status-label">Влажность</div><div class="status-value" id="hubIndoorHumidity">—</div></div></div>
+ </div>
+ <div class="climate-zone hub-weather-card" id="hubWeatherCard"><div class="climate-zone-head"><div><div class="eyebrow">OUTDOOR · WEATHER API</div><h3>На улице</h3></div><span id="hubWeatherState">Ожидание</span></div><div class="hub-weather-tools"><label for="hubWeatherSource">Источник погоды</label><select id="hubWeatherSource" class="field" onchange="setWeatherSource(this.value)"><option value="0">Авто · резервирование</option><option value="1">Open-Meteo</option><option value="2">wttr.in</option><option value="3">MET Norway</option></select><button class="btn btn-primary" id="hubWeatherRefresh" type="button" onclick="forceWeatherRefresh()">↻ Обновить сейчас</button></div>
+  <div class="hub-live hub-weather-metrics"><div class="status-item"><div class="status-label">Температура</div><div class="status-value" id="hubOutdoor">—</div></div><div class="status-item"><div class="status-label">Ощущается</div><div class="status-value" id="hubFeelsLike">—</div></div><div class="status-item"><div class="status-label">Влажность</div><div class="status-value" id="hubOutdoorHumidity">—</div></div><div class="status-item"><div class="status-label">Давление</div><div class="status-value" id="hubPressure">—</div></div><div class="status-item"><div class="status-label">Ветер</div><div class="status-value" id="hubWind">—</div></div><div class="status-item"><div class="status-label">Облачность</div><div class="status-value" id="hubCloud">—</div></div><div class="status-item"><div class="status-label">UV-индекс</div><div class="status-value" id="hubUv">—</div></div><div class="status-item"><div class="status-label">Осадки</div><div class="status-value" id="hubRain">—</div></div></div>
+ </div>
+</div><div class="hub-note">В помещении — показания DHT22. На улице — расширенные текущие условия Open-Meteo. Плановое обновление каждые 5 минут. Авто учитывает доступную память: при низком heap используется wttr.in по HTTP, HTTPS-источники запускаются только при безопасном резерве.</div></section></section>
+<section id="lighting" class="view-panel"><div class="view-heading"><span>02 / LIGHT ENGINE</span><h2>Световая среда</h2><p>36 сценариев освещения с настройкой яркости и динамики.</p></div><section class="card section effects-panel"><div class="section-head"><div><div class="eyebrow">LIGHT ENGINE · 36 PRESETS</div><h2>Световые эффекты</h2></div><span id="effectCounter">36 РЕЖИМОВ</span></div>
 <div class="effect-tools"><input class="field effect-search" id="effectSearch" type="search" placeholder="Найти эффект…" autocomplete="off"><div class="effect-filters" id="effectFilters"><button class="filter-chip active" data-filter="all">Все</button><button class="filter-chip" data-filter="steady">Свет</button><button class="filter-chip" data-filter="rhythm">Ритм</button><button class="filter-chip" data-filter="signal">Сигналы</button><button class="filter-chip" data-filter="ambient">Атмосфера</button></div></div>
-<div class="effects-grid" id="effectsGrid"></div><div class="warning">Стробоскопические режимы могут быть небезопасны для людей с фоточувствительностью.</div></section>
-<section class="card section matter-pairing"><div class="section-head"><h2>Matter · Сопряжение</h2><span>LOCAL NETWORK</span></div><div class="pair-code" onclick="copyCode()"><strong id="pairCode">—</strong><span class="copy-label">▣ КОПИРОВАТЬ</span></div><div class="pair-note">Нажми на код, чтобы скопировать его. QR-код можно отсканировать в приложении умного дома.</div><div class="qr-wrap"><div id="qrcode"></div></div></section>
-<section class="card section hub-config-card" id="hubConfigCard"><div class="section-head"><div><div class="eyebrow">DISPLAY ENGINE</div><h2>Экран и оформление</h2></div><span>ST7735 · 128×160 / 160×128</span></div>
+<div class="effects-grid" id="effectsGrid"></div><div class="warning">Стробоскопические режимы могут быть небезопасны для людей с фоточувствительностью.</div></section></section>
+<section id="display" class="view-panel"><div class="view-heading"><span>03 / AMBIENT DISPLAY</span><h2>Дисплей и атмосфера</h2><p>Макеты, ориентация, заставки и производительность TFT.</p></div><section class="card section hub-config-card" id="hubConfigCard"><div class="section-head"><div><div class="eyebrow">DISPLAY ENGINE</div><h2>Экран и оформление</h2></div><span>ST7735 · 128×160 / 160×128</span></div>
 <div class="hub-controls">
  <div class="hub-control"><label for="hubLayout">Макет экрана</label><select id="hubLayout"><option value="0">Загрузка макетов…</option></select></div>
  <div class="hub-control"><label for="hubOrientation">Ориентация дисплея</label><select id="hubOrientation"><option value="0">Портрет · 128×160</option><option value="1">Альбом · 160×128</option><option value="2">Портрет перевёрнутый · 128×160</option><option value="3">Альбом перевёрнутый · 160×128</option></select></div>
@@ -1397,22 +1436,13 @@ body[data-theme="light"] .hub-switch{background:#fff;color:#263650;border-color:
  <div class="hub-control"><label for="hubTestFps">FPS тестового экрана: <strong id="hubTestFpsValue">20 FPS</strong></label><input id="hubTestFps" type="range" min="1" max="60" value="20"><small class="hub-note">Выбери макет «Тест TFT · FPS». Целевой и фактический FPS будут показаны на дисплее и в Serial.</small></div>
  <label class="hub-switch"><input id="hubDisplayEnabled" type="checkbox" checked> <strong>Экран включён</strong></label>
  <div class="hub-note">Заданная яркость по Matter и вебу сохранится. Физическое PWM-регулирование заработает после подключения вывода LED подсветки через транзистор/MOSFET к GPIO25. Не подключай вывод LED подсветки напрямую к GPIO25.</div>
-</div></section>
-<section class="card section hub-climate-card" id="hubClimateCard"><div class="section-head"><div><div class="eyebrow">CLIMATE · LIVE DATA</div><h2>Климат дома и на улице</h2></div><span class="climate-live-dot">● LIVE</span></div>
-<div class="hub-climate-grid">
- <div class="climate-zone hub-sensors-card" id="hubSensorsCard"><div class="climate-zone-head"><div><div class="eyebrow">INDOOR · DHT22</div><h3>В помещении</h3></div><span id="hubSensorState">Ожидание</span></div>
-  <div class="hub-live"><div class="status-item"><div class="status-label">Температура</div><div class="status-value" id="hubIndoorTemp">—</div></div><div class="status-item"><div class="status-label">Влажность</div><div class="status-value" id="hubIndoorHumidity">—</div></div></div>
- </div>
- <div class="climate-zone hub-weather-card" id="hubWeatherCard"><div class="climate-zone-head"><div><div class="eyebrow">OUTDOOR · WEATHER API</div><h3>На улице</h3></div><span id="hubWeatherState">Ожидание</span></div><div class="hub-weather-tools"><label for="hubWeatherSource">Источник погоды</label><select id="hubWeatherSource" class="field" onchange="setWeatherSource(this.value)"><option value="0">Авто · резервирование</option><option value="1">Open-Meteo</option><option value="2">wttr.in</option><option value="3">MET Norway</option></select><button class="btn btn-primary" id="hubWeatherRefresh" type="button" onclick="forceWeatherRefresh()">↻ Обновить сейчас</button></div>
-  <div class="hub-live hub-weather-metrics"><div class="status-item"><div class="status-label">Температура</div><div class="status-value" id="hubOutdoor">—</div></div><div class="status-item"><div class="status-label">Ощущается</div><div class="status-value" id="hubFeelsLike">—</div></div><div class="status-item"><div class="status-label">Влажность</div><div class="status-value" id="hubOutdoorHumidity">—</div></div><div class="status-item"><div class="status-label">Давление</div><div class="status-value" id="hubPressure">—</div></div><div class="status-item"><div class="status-label">Ветер</div><div class="status-value" id="hubWind">—</div></div><div class="status-item"><div class="status-label">Облачность</div><div class="status-value" id="hubCloud">—</div></div><div class="status-item"><div class="status-label">UV-индекс</div><div class="status-value" id="hubUv">—</div></div><div class="status-item"><div class="status-label">Осадки</div><div class="status-value" id="hubRain">—</div></div></div>
- </div>
-</div><div class="hub-note">В помещении — показания DHT22. На улице — расширенные текущие условия Open-Meteo. Плановое обновление каждые 5 минут. Авто учитывает доступную память: при низком heap используется wttr.in по HTTP, HTTPS-источники запускаются только при безопасном резерве.</div></section>
-<section class="card section wifi-card"><div class="section-head"><h2>Wi-Fi менеджер</h2><span>NETWORK CONTROL</span></div>
+</div></section></section>
+<section id="network" class="view-panel"><div class="view-heading"><span>04 / NETWORK</span><h2>Подключение</h2><p>Wi-Fi и параметры локальной сети устройства.</p></div><section class="card section wifi-card"><div class="section-head"><h2>Wi-Fi менеджер</h2><span>NETWORK CONTROL</span></div>
 <div class="wifi-current"><div class="wifi-orb">⌁</div><div class="wifi-current-text"><small>ТЕКУЩЕЕ ПОДКЛЮЧЕНИЕ</small><strong id="currentSSID">Не подключено</strong><span id="wifiSignal">Ожидание подключения</span></div><button class="btn scan-button" onclick="scanNetworks()">⌁ Сканировать сети</button></div>
 <div id="scanState" class="scan-state">Нажми «Сканировать», чтобы найти доступные сети поблизости.</div><div id="networkList" class="network-list"></div>
 <form class="wifi-form" method="POST" action="/wifi"><input class="field" id="ssidInput" name="ssid" placeholder="Выбери сеть или введи SSID" required><input class="field" id="wifiPassword" name="password" type="password" placeholder="Пароль выбранной сети"><button class="btn btn-primary full" type="submit">Сохранить сеть и подключиться</button></form>
-<div class="pair-note">ESP32 DevKit V1 подключается к Wi-Fi 2,4 ГГц — сети 5 ГГц не поддерживаются. Для скрытой сети введи SSID вручную. При смене сети Matter-сопряжение сохраняется; если подключение не удастся, появится резервная сеть ESP-SETUP.</div></section>
-<section class="card section mqtt-card"><div class="section-head"><div><div class="eyebrow">HOME ASSISTANT · MQTT</div><h2>MQTT настройки</h2></div><span id="mqttStatusBadge">НЕ НАСТРОЕН</span></div>
+<div class="pair-note">ESP32 DevKit V1 подключается к Wi-Fi 2,4 ГГц — сети 5 ГГц не поддерживаются. Для скрытой сети введи SSID вручную. При смене сети Matter-сопряжение сохраняется; если подключение не удастся, появится резервная сеть ESP-SETUP.</div></section></section>
+<section id="integrations" class="view-panel"><div class="view-heading"><span>05 / INTEGRATIONS</span><h2>Умный дом</h2><p>Matter commissioning и MQTT-связь с Home Assistant.</p></div><div class="integration-grid"><section class="card section matter-pairing"><div class="section-head"><h2>Matter · Сопряжение</h2><span>LOCAL NETWORK</span></div><div class="pair-code" onclick="copyCode()"><strong id="pairCode">—</strong><span class="copy-label">▣ КОПИРОВАТЬ</span></div><div class="pair-note">Нажми на код, чтобы скопировать его. QR-код можно отсканировать в приложении умного дома.</div><div class="qr-wrap"><div id="qrcode"></div></div></section><section class="card section mqtt-card"><div class="section-head"><div><div class="eyebrow">HOME ASSISTANT · MQTT</div><h2>MQTT настройки</h2></div><span id="mqttStatusBadge">НЕ НАСТРОЕН</span></div>
 <div class="status-item mqtt-status-line"><div class="status-label">Состояние брокера</div><div class="status-value" id="mqttStatusText">Загрузка...</div></div>
 <form id="mqttForm" class="wifi-form mqtt-form">
 <label class="mqtt-enable full"><input id="mqttEnabled" name="enabled" type="checkbox" value="1"><span><strong>Включить MQTT</strong><small>Подключение к Mosquitto и автоматическое обнаружение в Home Assistant</small></span></label>
@@ -1423,8 +1453,8 @@ body[data-theme="light"] .hub-switch{background:#fff;color:#263650;border-color:
 <input class="field full" id="mqttRoot" name="root" placeholder="Корневой топик: goodwin/GW-ESP32-001" autocomplete="off">
 <label class="mqtt-enable full"><input id="mqttClearPassword" name="clear_password" type="checkbox" value="1"><span><strong>Удалить сохранённый пароль</strong><small>Используй, если брокер работает без авторизации</small></span></label>
 <div class="power-actions full mqtt-actions"><button class="btn btn-primary" type="submit">Сохранить настройки</button><button class="btn" type="button" id="mqttTestButton" onclick="testMqtt()">Проверить соединение</button></div>
-</form><div class="pair-note">Укажи локальный IP Home Assistant, а не внешний URL. Стандартный порт Mosquitto — 1883. Пароль хранится во flash ESP32 и никогда не выводится обратно в веб-интерфейс. Matter работает независимо от MQTT.</div></section>
-<section class="card section system-monitor"><div class="section-head"><div><div class="eyebrow">LIVE TELEMETRY</div><h2>Системный монитор</h2></div><span id="sysMonitorState">LIVE · 2 СЕК</span></div><div class="system-grid">
+</form><div class="pair-note">Укажи локальный IP Home Assistant, а не внешний URL. Стандартный порт Mosquitto — 1883. Пароль хранится во flash ESP32 и никогда не выводится обратно в веб-интерфейс. Matter работает независимо от MQTT.</div></section></div></section>
+<section id="system" class="view-panel"><div class="view-heading"><span>06 / SYSTEM</span><h2>Диагностика и обслуживание</h2><p>Ресурсы, журнал событий и сервисные операции.</p></div><section class="card section system-monitor"><div class="section-head"><div><div class="eyebrow">LIVE TELEMETRY</div><h2>Системный монитор</h2></div><span id="sysMonitorState">LIVE · 2 СЕК</span></div><div class="system-grid">
 <div class="status-item"><div class="status-label">Частота CPU</div><div class="status-value" id="sysCpu">—</div></div><div class="status-item"><div class="status-label">Температура чипа</div><div class="status-value" id="sysTemp">—</div></div><div class="status-item"><div class="status-label">Свободная Heap</div><div class="status-value" id="sysHeap">—</div></div><div class="status-item"><div class="status-label">Минимальная Heap</div><div class="status-value" id="sysMinHeap">—</div></div><div class="status-item"><div class="status-label">Крупнейший блок Heap</div><div class="status-value" id="sysLargest">—</div></div><div class="status-item"><div class="status-label">Свободная PSRAM</div><div class="status-value" id="sysPsram">—</div></div><div class="status-item"><div class="status-label">Flash</div><div class="status-value" id="sysFlash">—</div></div><div class="status-item"><div class="status-label">Wi-Fi RSSI</div><div class="status-value" id="sysRssi">—</div></div><div class="status-item"><div class="status-label">Время работы</div><div class="status-value" id="sysUptime">—</div></div><div class="status-item"><div class="status-label">TFT FPS</div><div class="status-value" id="sysFps">—</div></div><div class="status-item"><div class="status-label">Время отрисовки TFT</div><div class="status-value" id="sysTftDraw">—</div></div><div class="status-item"><div class="status-label">Режим теста</div><div class="status-value" id="sysTftPhase">—</div></div></div>
 <div class="system-grid hardware-grid">
 <div class="status-item"><div class="status-label">Профиль платы</div><div class="status-value" id="sysBoard">—</div></div>
@@ -1434,12 +1464,10 @@ body[data-theme="light"] .hub-switch{background:#fff;color:#263650;border-color:
 <div class="status-item"><div class="status-label">Arduino-ESP32</div><div class="status-value" id="sysCore">—</div></div>
 <div class="status-item"><div class="status-label">ESP-IDF</div><div class="status-value" id="sysSdk">—</div></div>
 <div class="status-item"><div class="status-label">Размер прошивки</div><div class="status-value" id="sysSketch">—</div></div>
-</div><div class="log-hint">Модель и ревизия определяются по ESP-чипу. Профиль платы берётся из конфигурации Arduino: точную маркировку PCB программно определить нельзя. Температура — внутренний датчик ESP32, если он поддерживается ядром.</div></section>
-<section class="card section" id="serialMonitor"><div class="section-head"><div><div class="eyebrow">ON-DEMAND DIAGNOSTICS</div><h2>Журнал диагностики</h2></div><span id="logState">ВЫКЛЮЧЕН</span></div>
+</div><div class="log-hint">Модель и ревизия определяются по ESP-чипу. Профиль платы берётся из конфигурации Arduino: точную маркировку PCB программно определить нельзя. Температура — внутренний датчик ESP32, если он поддерживается ядром.</div></section><section class="card section" id="serialMonitor"><div class="section-head"><div><div class="eyebrow">ON-DEMAND DIAGNOSTICS</div><h2>Журнал диагностики</h2></div><span id="logState">ВЫКЛЮЧЕН</span></div>
 <div class="log-toolbar"><label class="log-toggle"><input id="logAutoScroll" type="checkbox" checked> Автопрокрутка</label><div class="log-actions"><button class="btn btn-primary" type="button" id="logStart">Запустить</button><button class="btn" type="button" id="logStop" disabled>Остановить</button><button class="btn" type="button" id="logClear">Очистить</button></div></div>
 <pre class="log-terminal" id="serialLog"><span class="log-empty">Диагностика выключена. Нажми «Запустить», чтобы временно собирать логи.</span></pre>
-<div class="log-hint">Сбор веб-журнала выключен по умолчанию и не занимает буфер RAM. USB Serial (115200 бод) продолжает работать независимо. Включай сбор только на время диагностики.</div></section>
-<section class="card section help-card"><div class="section-head"><h2>Инструкция и функции</h2><span>HELP CENTER</span></div>
+<div class="log-hint">Сбор веб-журнала выключен по умолчанию и не занимает буфер RAM. USB Serial (115200 бод) продолжает работать независимо. Включай сбор только на время диагностики.</div></section><section class="card section help-card"><div class="section-head"><h2>Инструкция и функции</h2><span>HELP CENTER</span></div>
 <div class="help">
 <details open><summary>Быстрый старт и подключение к Wi-Fi</summary><div class="help-body">
 <ol><li>Подай питание на ESP32 и дождись запуска.</li><li>Если сохранённая сеть недоступна, подключись телефоном к Wi-Fi <strong>ESP-SETUP</strong>, пароль <strong>esp32setup</strong>.</li><li>Открой в браузере <strong>http://192.168.4.1</strong>.</li><li>Введи имя и пароль своей сети Wi-Fi и нажми «Сохранить и перезапустить».</li><li>После подключения открой веб-панель по IP устройства или адресу <strong>http://goodwin-light.local</strong>.</li></ol>
@@ -1489,10 +1517,8 @@ body[data-theme="light"] .hub-switch{background:#fff;color:#263650;border-color:
 <details><summary>Кнопка BOOT: управление и сброс</summary><div class="help-body"><ul><li><strong>Короткое нажатие:</strong> переключить на следующий световой эффект.</li><li><strong>Удержание 5–10 секунд и отпускание:</strong> удалить только сохранённые Wi-Fi настройки. Matter Fabric сохраняется. После перезапуска появится ESP-SETUP.</li><li><strong>Удержание 10 секунд или дольше и отпускание:</strong> полный заводской сброс — Wi-Fi настройки и Matter-сопряжение будут удалены.</li></ul><p>Отсчёт длительности производится до отпускания кнопки. Для сброса Wi-Fi отпусти кнопку до достижения 10 секунд.</p></div></details>
 <details><summary>Сеть, адрес устройства и OTA</summary><div class="help-body"><ul><li><strong>IP-адрес:</strong> текущий адрес ESP32 в локальной сети.</li><li><strong>goodwin-light.local:</strong> локальное имя через mDNS; поддержка зависит от устройства, с которого открывается страница.</li><li><strong>ESP-SETUP:</strong> резервная точка доступа для первичной настройки и восстановления.</li><li><strong>OTA:</strong> обновление прошивки по Wi-Fi с помощью Arduino IDE; доступно только после установки собственного пароля OTA в скетче.</li><li><strong>Локальное управление:</strong> панель работает в локальной сети; Matter не требует облачного сервера.</li></ul></div></details>
 <details><summary>Индикаторы и диагностика</summary><div class="help-body"><ul><li>Красный светодиод питания на большинстве DevKit V1 аппаратный и не управляется прошивкой.</li><li>GPIO2 — управляемый светодиод, который используется как световой выход и для эффектов.</li><li>Статус Wi-Fi, Matter, сопряжения и текущего эффекта обновляется автоматически.</li><li>Serial Monitor: скорость <strong>115200</strong>. Логи имеют метки BOOT, WIFI, MATTER, BUTTON, EFFECT, WEB, RESET, STATUS и ERROR.</li><li>Если устройство не открывается по имени, используй IP-адрес из роутера.</li></ul></div></details>
-</div></section>
-<section class="card section maintenance"><div class="section-head"><h2>Обслуживание</h2><span>DEVICE</span></div><p class="pair-note">Сброс Wi-Fi оставляет Matter-сопряжение. Полный сброс удаляет и Wi-Fi, и Matter.</p><div class="power-actions"><button class="btn" onclick="resetWiFi()">Сбросить только Wi-Fi</button><button class="btn btn-danger" onclick="resetDevice()">Полный заводской сброс</button></div></section>
-<div class="footer">GOODWIN SMART HOME · LOCAL CONTROL</div></div><div class="toast" id="toast">Готово</div>
-<script>
+</div></section><section class="card section maintenance"><div class="section-head"><h2>Обслуживание</h2><span>DEVICE</span></div><p class="pair-note">Сброс Wi-Fi оставляет Matter-сопряжение. Полный сброс удаляет и Wi-Fi, и Matter.</p><div class="power-actions"><button class="btn" onclick="resetWiFi()">Сбросить только Wi-Fi</button><button class="btn btn-danger" onclick="resetDevice()">Полный заводской сброс</button></div></section></section>
+</main><div class="footer">GOODWIN SMART HOME · LOCAL CONTROL</div></div><div class="toast" id="toast">Готово</div><script>
 const effects=[
   ["☀","Постоянный свет","Непрерывное свечение"],
   ["◉","Медленный импульс","Длинный цикл включения и паузы"],
@@ -1733,9 +1759,22 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
 .shell{max-width:1380px;margin:auto;padding:28px 28px 52px}.top{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:28px}.brand{display:flex;align-items:center;gap:14px}.logo{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;font-size:23px;background:linear-gradient(135deg,#59dff0,#647cf7 55%,#a36cf2);box-shadow:0 8px 30px #547dff55}.brand b{font-size:18px;letter-spacing:-.5px}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:2px;margin-top:5px}.topright{display:flex;align-items:center;gap:10px}.pill,.nav{border:1px solid var(--line);border-radius:30px;padding:9px 13px;background:#111d2dcc;color:#a8bdd8;font-size:11px;text-decoration:none}.pill{display:flex;align-items:center;gap:8px}.led{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 12px var(--green)}.nav.active{color:#d8faff;border-color:#4d9aaa;background:#153345}.intro{display:flex;align-items:end;justify-content:space-between;margin:0 0 19px;gap:20px}.eyebrow{font-size:10px;letter-spacing:2.5px;color:var(--cyan);font-weight:700}.intro h1{font-size:clamp(26px,4vw,38px);letter-spacing:-1.5px;margin:8px 0 5px}.intro p{color:var(--muted);margin:0;font-size:12px}.stamp{color:var(--muted);font-size:11px;text-align:right;white-space:nowrap}.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px}.card{position:relative;overflow:hidden;min-width:0;padding:19px;border:1px solid #2b405b;background:linear-gradient(145deg,#17263bee,#0d1727f2);border-radius:21px;box-shadow:0 18px 48px #0003,inset 0 1px #ffffff0a;backdrop-filter:blur(18px)}.card:after{content:"";position:absolute;right:-65px;top:-85px;width:170px;height:170px;border-radius:50%;border:1px solid #75bfff12;box-shadow:0 0 0 18px #75bfff06,0 0 0 38px #75bfff04;pointer-events:none}.span3{grid-column:span 3}.span4{grid-column:span 4}.span5{grid-column:span 5}.span6{grid-column:span 6}.span7{grid-column:span 7}.span8{grid-column:span 8}.span12{grid-column:span 12}.cardhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:17px}.cardhead h2{font-size:12px;letter-spacing:.6px;margin:0;color:#c4d4e9;font-weight:700}.tag{font-size:9px;letter-spacing:1px;color:#88a6c7;padding:5px 8px;border:1px solid #324966;border-radius:20px;background:#0a1524}.metric{font-size:clamp(26px,3.5vw,37px);font-weight:750;letter-spacing:-1.5px;line-height:1.1;font-variant-numeric:tabular-nums}.unit{font-size:13px;color:#9eb2cd;font-weight:500;letter-spacing:0}.sub{font-size:10px;color:var(--muted);margin-top:9px}.iconbox{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:#69dfff14;color:var(--cyan);border:1px solid #69dfff24}.metricrow{display:flex;align-items:center;justify-content:space-between;gap:10px}.climate{display:flex;align-items:center;gap:14px}.ring{width:72px;height:72px;flex:none;filter:drop-shadow(0 0 12px #64e6f433)}.ring text{font-size:10px;fill:#dffaff;font-weight:700}.ring .track{stroke:#263c55}.ring .value{stroke:#63e2ef;stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%}.spark{width:100%;height:46px;margin-top:14px;opacity:.9}.spark path{fill:none;stroke:#69e1f1;stroke-width:2;stroke-linecap:round}.spark .area{fill:url(#fade);stroke:none}.weathergrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.weatheritem{padding:12px;border-radius:14px;background:#09152299;border:1px solid #263a53}.weatheritem small{display:block;color:var(--muted);font-size:10px;margin-bottom:7px}.weatheritem b{font-size:16px;font-variant-numeric:tabular-nums}.weatheritem em{font-style:normal;color:#90a9c6;font-size:10px;margin-left:3px}.statuslist{display:grid;gap:12px}.statusline{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:11px}.statusline span{color:var(--muted)}.statusline b{font-size:11px;font-weight:650;text-align:right;overflow-wrap:anywhere}.bar{height:6px;background:#24364e;border-radius:10px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#58dff0,#8b8bff);border-radius:10px;transition:width .6s}.bigstatus{display:flex;align-items:center;gap:12px;padding:13px;border-radius:14px;background:#09152299;border:1px solid #263a53;margin-bottom:10px}.bigstatus .symbol{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:#61e7b315;color:var(--green);font-size:19px}.bigstatus b{display:block;font-size:12px}.bigstatus small{display:block;color:var(--muted);font-size:10px;margin-top:4px}.twocol{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mini{padding:12px;border-radius:13px;background:#0b1726;border:1px solid #263a53}.mini small{display:block;color:var(--muted);font-size:9px;margin-bottom:7px}.mini b{font-size:15px;font-variant-numeric:tabular-nums}.footer{display:flex;justify-content:space-between;gap:10px;color:#647a98;font-size:10px;margin-top:20px;padding:0 4px}.muted{color:var(--muted)}.good{color:var(--green)!important}.warn{color:var(--amber)!important}.bad{color:#ff8293!important}
 @media(max-width:1000px){.span3{grid-column:span 6}.span4{grid-column:span 6}.span5{grid-column:span 6}.span7{grid-column:span 6}.span8{grid-column:span 6}}
 @media(max-width:650px){.shell{padding:18px 13px 35px}.top{align-items:flex-start}.topright{flex-direction:column;align-items:flex-end}.intro{align-items:flex-start;flex-direction:column}.stamp{text-align:left}.span3,.span4,.span5,.span6,.span7,.span8{grid-column:span 12}.weathergrid{grid-template-columns:repeat(2,1fr)}.metric{font-size:32px}.card{padding:16px}}
+/* GOODWIN SYSTEM CORE · dashboard refinement */
+:root{--bg:#070b13;--panel:#111a29;--line:#2b4059;--txt:#edf4ff;--muted:#91a2ba;--cyan:#62e1ef;--green:#65e2b0}
+body{background:radial-gradient(ellipse at 8% -10%,#1d6b8c30,transparent 36%),radial-gradient(ellipse at 94% 5%,#6552b42a,transparent 33%),linear-gradient(180deg,#070b13,#0a1020 70%,#070b13);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+body:before{background-size:40px 40px;opacity:.72}.shell{max-width:1440px;padding:24px 28px 48px}
+.top{position:sticky;top:10px;z-index:10;padding:12px 16px;border:1px solid #31445d;border-radius:19px;background:#0b1423ed;box-shadow:0 16px 42px #0005;backdrop-filter:blur(18px)}
+.logo{border-radius:14px;box-shadow:0 8px 26px #5b9cff38}.intro{padding:16px 3px 12px}.intro h1{font-size:clamp(28px,4vw,42px);letter-spacing:-1.8px}
+.card{border-radius:22px;border-color:#2b4059;background:linear-gradient(145deg,#17263aee,#0c1524f5);box-shadow:0 16px 44px #0003,inset 0 1px #ffffff0a}
+.card:after{border-color:#83caff10;box-shadow:0 0 0 18px #83caff06,0 0 0 38px #83caff04}
+.metric{font-weight:780;letter-spacing:-1.7px}.tag{border-color:#334d68;background:#0a1625;color:#8fb4ce}
+.weatheritem,.mini,.bigstatus{border-color:#2b415a;background:#0a1625}.iconbox{border-color:#68dce92c;background:#61ddeb13;color:#72e7f2}
+.ring .value{stroke:#62e1ef}.bar{background:#263a53}.bar i{background:linear-gradient(90deg,#62e1ef,#8c92ff)}
+.footer{border-top:1px solid #263a52;margin-top:24px;padding-top:16px}
+@media(max-width:650px){.shell{padding:14px 12px 30px}.top{top:5px}.intro{padding-top:16px}.intro h1{font-size:30px}}
 </style></head><body><main class="shell">
 <header class="top"><div class="brand"><div class="logo">✦</div><div><b>GoodWin Smart Hub</b><small>LIVE SYSTEM DASHBOARD</small></div></div><div class="topright"><a class="nav" href="/">← Управление</a><div class="pill"><i class="led" id="liveLed"></i><span id="liveState">CONNECTING</span></div></div></header>
-<section class="intro"><div><div class="eyebrow">OVERVIEW / REAL-TIME TELEMETRY</div><h1>Панель мониторинга</h1><p>Климат, инфраструктура и состояние GoodWin Smart Hub</p></div><div class="stamp">ОБНОВЛЕНИЕ <b id="updated">—</b><br><span id="dateText">Данные устройства</span></div></section>
+<section class="intro"><div><div class="eyebrow">OVERVIEW / REAL-TIME TELEMETRY</div><h1>System Core</h1><p>Живая телеметрия, климат и состояние аппаратных подсистем GoodWin Smart Hub.</p></div><div class="stamp">ОБНОВЛЕНИЕ <b id="updated">—</b><br><span id="dateText">Данные устройства</span></div></section>
 <section class="grid">
 <article class="card span3"><div class="cardhead"><h2>ВНУТРИ · ТЕМПЕРАТУРА</h2><span class="iconbox">⌂</span></div><div class="climate"><div><div class="metric" id="inTemp">—<span class="unit"> °C</span></div><div class="sub" id="sensorState">Ожидание датчика</div></div><svg class="ring" viewBox="0 0 72 72"><circle class="track" cx="36" cy="36" r="29" fill="none" stroke-width="5"/><circle class="value" id="tempArc" cx="36" cy="36" r="29" fill="none" stroke-width="5" stroke-dasharray="182" stroke-dashoffset="182"/><text x="36" y="39" text-anchor="middle" id="tempRing">—</text></svg></div><svg class="spark" viewBox="0 0 240 46" preserveAspectRatio="none"><path d="M0 34 C18 30 24 12 43 19 S70 39 88 25 S118 8 137 19 S164 38 184 22 S216 14 240 7"/></svg></article>
 <article class="card span3"><div class="cardhead"><h2>ВНУТРИ · ВЛАЖНОСТЬ</h2><span class="iconbox">◌</span></div><div class="metric" id="inHum">—<span class="unit"> %</span></div><div class="sub">DHT22 · относительная влажность</div><div class="bar"><i id="humBar"></i></div><div class="sub" id="humHint">Комфортный диапазон 40–60%</div></article>
@@ -4883,41 +4922,54 @@ void drawSmartHub() {
     return;
   }
 
-  // New GoodWin dashboard: time hero, live indoor/outdoor cards, precipitation and lamp.
-  hubHeader(w,"HOME");
+  // GOODWIN / ATMOSPHERE — compact live instrument panel for the ST7735.
+  hubHeader(w, "ATMOSPHERE");
   if (landscape) {
-    hubTFT.setTextSize(2); hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(7,23); hubTFT.print(timeText);
-    hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(91,29); hubTFT.print(dateText.substring(0,5));
-    hubCard(5,45,73,49,HUB_PANEL,HUB_CYAN); hubCard(82,45,73,49,HUB_PANEL2,0x7DFF);
-    hubThermoMini(10,51,tempColor); hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(29,53); hubTFT.print("INDOOR");
-    hubTFT.setTextSize((sensorValid && (indoorTempC < -9.9f || indoorTempC >= 100.0f)) ? 1 : 2);
-    hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(12,69); if(sensorValid) hubTFT.printf("%.1fC",indoorTempC); else hubTFT.print("--.-C");
-    hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_CYAN); hubTFT.setCursor(12,84); if(sensorValid) hubTFT.printf("RH %.0f%%",indoorHumidity); else hubTFT.print("RH --%");
-    hubWeatherIcon(98,56,1); hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(119,53); hubTFT.print("OUT");
-    hubTFT.setTextSize((weatherValid && outdoorTempC < -9.9f) ? 1 : 2); hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(88,69);
-    if(weatherValid) hubTFT.printf("%.1fC",outdoorTempC); else hubTFT.print("--.-C");
-    hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_CYAN); hubTFT.setCursor(88,84); if(weatherValid) hubTFT.printf("W %.0fkm/h",outdoorWindSpeedKmh); else hubTFT.print("W --");
-    hubCard(5,100,150,23,HUB_PANEL,HUB_CYAN); hubDropIcon(16,110,1,HUB_CYAN); hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(28,108); hubTFT.print("RAIN");
-    hubTFT.setCursor(58,108); if(weatherValid && outdoorPrecipProbability >= 0) hubTFT.printf("%d%%",outdoorPrecipProbability); else hubTFT.print("--");
-    hubTFT.drawFastVLine(94,104,15,HUB_LINE); hubTFT.fillCircle(103,111,3,lightOn?HUB_YELLOW:HUB_MUTED);
-    hubTFT.setCursor(111,108); hubTFT.print(lightOn?"ON":"OFF"); hubTFT.setTextColor(HUB_YELLOW); hubTFT.setCursor(133,108); hubTFT.printf("%u%%",brightnessPercent);
+    hubTFT.setTextSize(2); hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(7, 23); hubTFT.print(timeText);
+    hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(103, 29); hubTFT.print(dateText.substring(0, 5));
+    hubCard(5, 43, 73, 49, HUB_PANEL, tempColor);
+    hubThermoMini(10, 48, tempColor);
+    hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(29, 50); hubTFT.print("INDOOR");
+    hubTFT.setTextSize(2); hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(10, 65);
+    if (sensorValid) hubTFT.printf("%.1fC", indoorTempC); else hubTFT.print("--.-C");
+    hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_CYAN); hubTFT.setCursor(10, 82);
+    if (sensorValid) hubTFT.printf("RH %.0f%%", indoorHumidity); else hubTFT.print("RH --%");
+    hubCard(82, 43, 73, 49, HUB_PANEL2, HUB_CYAN);
+    hubWeatherIcon(96, 56, 1);
+    hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(111, 50); hubTFT.print("OUT");
+    hubTFT.setTextSize(2); hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(88, 65);
+    if (weatherValid) hubTFT.printf("%.1fC", outdoorTempC); else hubTFT.print("--.-C");
+    hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_CYAN); hubTFT.setCursor(88, 82);
+    if (weatherValid) hubTFT.printf("W %.0fkm/h", outdoorWindSpeedKmh); else hubTFT.print("W --");
+    hubCard(5, 98, 150, 23, HUB_PANEL, HUB_LINE);
+    hubTFT.fillCircle(15, 109, 3, lightOn ? HUB_YELLOW : HUB_MUTED);
+    hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(24, 106);
+    hubTFT.print(lightOn ? "LIGHT ACTIVE" : "LIGHT STANDBY");
+    hubTFT.setTextColor(HUB_YELLOW); hubTFT.setCursor(111, 106); hubTFT.printf("%u%%", brightnessPercent);
+    hubProgress(24, 115, 118, 3, brightnessPercent, HUB_YELLOW);
   } else {
-    hubTFT.setTextSize(2); hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(7,23); hubTFT.print(timeText);
-    hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(82,30); hubTFT.print(dateText.substring(0,5));
-    hubCard(5,45,57,49,HUB_PANEL,HUB_CYAN); hubCard(66,45,57,49,HUB_PANEL2,0x7DFF);
-    hubThermoMini(9,51,tempColor); hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(27,53); hubTFT.print("HOME");
-    hubTFT.setTextSize((sensorValid && indoorTempC < -9.9f) ? 1 : 2); hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(10,68);
-    if(sensorValid) hubTFT.printf("%.1f",indoorTempC); else hubTFT.print("--.-");
-    hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_CYAN); hubTFT.setCursor(10,84); if(sensorValid) hubTFT.printf("RH %.0f%%",indoorHumidity); else hubTFT.print("RH --%");
-    hubWeatherIcon(84,59,1); hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(103,53); hubTFT.print("OUT");
-    hubTFT.setTextSize((weatherValid && outdoorTempC < -9.9f) ? 1 : 2); hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(71,68);
-    if(weatherValid) hubTFT.printf("%.1f",outdoorTempC); else hubTFT.print("--.-");
-    hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_CYAN); hubTFT.setCursor(71,84); if(weatherValid) hubTFT.printf("W %.0f",outdoorWindSpeedKmh); else hubTFT.print("W --");
-    hubCard(5,99,118,25,HUB_PANEL,HUB_CYAN); hubDropIcon(15,109,1,HUB_CYAN); hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(27,107); hubTFT.print("RAIN");
-    hubTFT.setCursor(59,107); if(weatherValid && outdoorPrecipProbability >= 0) hubTFT.printf("%d%%",outdoorPrecipProbability); else hubTFT.print("--");
-    hubCard(5,129,118,24,HUB_PANEL2,HUB_YELLOW); hubTFT.fillCircle(16,141,4,lightOn?HUB_YELLOW:HUB_MUTED);
-    hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(27,137); hubTFT.print(lightOn?"LIGHT ON":"LIGHT OFF");
-    hubTFT.setTextColor(HUB_YELLOW); hubTFT.setCursor(88,137); hubTFT.printf("%u%%",brightnessPercent);
+    hubTFT.setTextSize(2); hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(7, 23); hubTFT.print(timeText);
+    hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(82, 30); hubTFT.print(dateText.substring(0, 5));
+    hubCard(5, 43, 118, 53, HUB_PANEL, tempColor);
+    hubThermoMini(10, 49, tempColor);
+    hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(29, 50); hubTFT.print("HOME / DHT22");
+    hubTFT.setTextSize(2); hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(10, 64);
+    if (sensorValid) hubTFT.printf("%.1fC", indoorTempC); else hubTFT.print("--.-C");
+    hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_CYAN); hubTFT.setCursor(80, 68);
+    if (sensorValid) hubTFT.printf("RH %.0f%%", indoorHumidity); else hubTFT.print("RH --%");
+    hubProgress(10, 87, 108, 4, sensorValid ? (uint8_t)constrain((int)indoorHumidity, 0, 100) : 0, HUB_CYAN);
+    hubCard(5, 101, 118, 27, HUB_PANEL2, HUB_CYAN);
+    hubWeatherIcon(17, 114, 1);
+    hubTFT.setTextSize(2); hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(34, 108);
+    if (weatherValid) hubTFT.printf("%.1fC", outdoorTempC); else hubTFT.print("--.-C");
+    hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_CYAN); hubTFT.setCursor(89, 113);
+    if (weatherValid) hubTFT.printf("%.0fkm/h", outdoorWindSpeedKmh); else hubTFT.print("--");
+    hubCard(5, 133, 118, 21, HUB_PANEL2, HUB_YELLOW);
+    hubTFT.fillCircle(15, 143, 3, lightOn ? HUB_YELLOW : HUB_MUTED);
+    hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(25, 139);
+    hubTFT.print(lightOn ? "LIGHT ON" : "LIGHT OFF");
+    hubTFT.setTextColor(HUB_YELLOW); hubTFT.setCursor(86, 139); hubTFT.printf("%u%%", brightnessPercent);
+    hubProgress(25, 149, 88, 2, brightnessPercent, HUB_YELLOW);
   }
   pushChangedTftFrame();
 }
@@ -5267,13 +5319,13 @@ static void initHubScreenSaver() {
   hubDisplay.fillScreen(HUB_BG);
 
   if (!hubSaverCanvasFullScreen) {
-    static const char *SAVER_TITLES[32] = {
+    static const char *SAVER_TITLES[33] = {
       "", "CLOCK", "ORBIT DOT", "STARS", "RAIN", "SNOW", "CLOUDS", "INDOOR CLIMATE",
       "WAVE", "PULSE", "AURORA", "DNA / DOUBLE HELIX", "NEBULA DRIFT", "MATRIX RAIN",
       "COMET TRAILS", "FIREFLIES", "RADAR SWEEP", "PLANETARY ORBIT", "EQUALIZER",
       "PRISM TUNNEL", "FRACTAL BLOOM", "STAR WARP", "MYSTIFY / WINDOWS 95", "STARFIELD SIMULATION",
       "3D PIPES CLASSIC", "3D MAZE CLASSIC", "UE5 / NEON RIFT", "PLASMA FIELD", "LAVA LAMP",
-      "VORTEX TUNNEL", "RAIN ON GLASS", "PIXEL FIRE"
+      "VORTEX TUNNEL", "RAIN ON GLASS", "PIXEL FIRE", "ORBITAL CLOCK"
     };
     hubDisplay.setTextSize(1);
     hubDisplay.setTextColor(HUB_CYAN, HUB_BG);
@@ -6082,6 +6134,37 @@ static void drawHubScreenSaverFrame() {
       break;
     }
 
+    case 32: { // Orbital Clock: live time surrounded by three luminous orbital paths.
+      const int16_t cx = w / 2;
+      const int16_t cy = (int16_t)(saverTop + (saverBottom - saverTop) / 2);
+      const float orbitPhase = phase * 0.42f;
+      for (uint8_t orbit = 0; orbit < 3; ++orbit) {
+        const float rx = 22.0f + orbit * 13.0f;
+        const float ry = 17.0f + orbit * 12.0f;
+        int16_t px = cx + (int16_t)(cosf(orbitPhase + orbit * 0.8f) * rx);
+        int16_t py = cy + (int16_t)(sinf(orbitPhase + orbit * 0.8f) * ry);
+        for (uint8_t step = 1; step <= 36; ++step) {
+          const float angle = orbitPhase + orbit * 0.8f + step * 0.174533f;
+          const int16_t x = cx + (int16_t)(cosf(angle) * rx);
+          const int16_t y = cy + (int16_t)(sinf(angle) * ry);
+          cv.drawLine(px, py, x, y, orbit == 0 ? 0x5DDF : (orbit == 1 ? 0x3A8F : 0x2949));
+          px = x; py = y;
+        }
+        const float a = orbitPhase * (1.0f + orbit * 0.13f) + orbit * 2.0944f;
+        const int16_t planetX = cx + (int16_t)(cosf(a) * rx);
+        const int16_t planetY = cy + (int16_t)(sinf(a) * ry);
+        cv.fillSmoothCircle(planetX, planetY, orbit == 0 ? 3 : 2,
+                            orbit == 0 ? HUB_WHITE : (orbit == 1 ? HUB_CYAN : 0xA01F));
+      }
+      cv.fillSmoothCircle(cx, cy, 7, 0x18C7);
+      cv.fillSmoothCircle(cx, cy, 4, HUB_YELLOW);
+      cv.setTextSize(2); cv.setTextColor(HUB_WHITE);
+      cv.setCursor((w - 60) / 2, cy + 25); cv.print(timeText);
+      cv.setTextSize(1); cv.setTextColor(HUB_MUTED);
+      cv.setCursor((w - 48) / 2, cy + 44); cv.print(dateText.substring(0, 5));
+      break;
+    }
+
     case 31: { // Pixel Fire: classic bottom-up cellular fire simulation.
       // 28x64 heat field scales exactly to the current panel dimensions.
       // This keeps the fire animation while returning 768 bytes to internal DRAM.
@@ -6134,7 +6217,12 @@ static void drawHubScreenSaverFrame() {
       cv.drawFastHLine(7, h - 18, w - 14, HUB_LINE);
       cv.setTextColor(HUB_MUTED, HUB_BG);
       cv.setCursor(7, h - 11);
-      cv.print("GOODWIN  /  ESP32");
+      char liveFooter[30];
+      if (sensorValid && weatherValid) snprintf(liveFooter, sizeof(liveFooter), "IN %.1fC  OUT %.1fC", indoorTempC, outdoorTempC);
+      else if (sensorValid) snprintf(liveFooter, sizeof(liveFooter), "IN %.1fC  OUT --.-C", indoorTempC);
+      else strlcpy(liveFooter, "GOODWIN / ESP32", sizeof(liveFooter));
+      cv.print(liveFooter);
+      cv.fillCircle(w - 9, h - 10, 2, WiFi.status() == WL_CONNECTED ? HUB_GREEN : HUB_RED);
     }
     // One atomic transfer: no separate physical-display chrome pass.
     cv.pushSprite(0, 0);
@@ -6261,7 +6349,7 @@ void updateSmartHub() {
     const uint32_t saverInterval = (hubSaverId == 1 || hubSaverId == 7) ? 1000UL :
       ((hubSaverId == 11 || hubSaverId == 12 || hubSaverId == 13 || hubSaverId == 20 ||
         hubSaverId == 22 || hubSaverId == 24 || hubSaverId == 25 || hubSaverId == 26 ||
-        hubSaverId == 27 || hubSaverId == 31) ? HUB_SAVER_COMPLEX_FRAME_MS : HUB_SAVER_FRAME_MS);
+        hubSaverId == 27 || hubSaverId == 31 || hubSaverId == 32) ? HUB_SAVER_COMPLEX_FRAME_MS : HUB_SAVER_FRAME_MS);
     if (now - hubSaverLastFrameAt >= saverInterval) {
       hubSaverLastFrameAt = now;
       drawHubScreenSaverFrame();
