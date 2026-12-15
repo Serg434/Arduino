@@ -521,7 +521,7 @@ public:
   uint32_t maxRequestMs()const{return goodwinHttpDiagnostics.maxRequestMs;}
   uint32_t slowRequestCount()const{return goodwinHttpDiagnostics.slowRequests;}
   uint32_t responseErrorCount()const{return goodwinHttpDiagnostics.responseErrors;}
-  uint8_t clientCount()const{return (uint8_t)_http.count();}
+  uint8_t clientCount(){return (uint8_t)_http.count();}
   uint8_t maxSockets()const{return (uint8_t)_http.config.max_open_sockets;}
   http_method method()const{return _request?_request->method():HTTP_GET;}
   bool hasArg(const char *name){if(!_request||!name)return false;_request->loadParams();return _request->hasParam(name);}
