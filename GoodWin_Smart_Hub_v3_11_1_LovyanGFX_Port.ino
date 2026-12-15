@@ -2128,7 +2128,7 @@ static bool mqttBuildTopicFixed(char *out, size_t outSize, const char *suffix) {
 static bool mqttJsonAppendDevice(MqttJsonWriter &json, bool &first) {
   return json.beginField(first, "device") &&
     json.raw("{\"identifiers\":[\"GW-ESP32-001\"],\"name\":\"GoodWin Smart Hub\","
-             "\"manufacturer\":\"GoodWin\",\"model\":\"ESP32 Smart Hub\",\"sw_version\":\"3.11.0\"}");
+             "\"manufacturer\":\"GoodWin\",\"model\":\"ESP32 Smart Hub\",\"sw_version\":\"3.12.0\"}");
 }
 
 static void mqttDiscoveryReportFailure(const char *entity, const char *stage, const char *reason,
@@ -7403,7 +7403,7 @@ static void serviceWebCommandQueue(){
 void setup() {
   Serial.begin(115200);
   Serial.println();
-  Serial.println("[BOOT] GoodWin Smart Hub v3.11.5-dev - Serial console ready @115200");
+  Serial.println("[BOOT] GoodWin Smart Hub v3.12.0-dev - Serial console ready @115200");
   Serial.flush();
   previousEspLogVprintf = esp_log_set_vprintf(webEspLogVprintf);
   // Temporarily expose the first lower-level Wi-Fi/NVS/netif initialization
