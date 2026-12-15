@@ -3014,11 +3014,24 @@ void handleMqttSave() {
 
   bool saved = true;
   if (oldEnabled != enabled) saved = (prefs.putBool("enabled", enabled) == 1) && saved;
-  if (oldHost != host) saved = (prefs.putString("host", host) == host.length()) && saved;
+  if (oldHost != host) {
+    prefs.putString("host", host);
+    saved = (prefs.getString("host", "") == host) && saved;
+  }
   if (oldPort != (uint16_t)port) saved = (prefs.putUShort("port", (uint16_t)port) == 2) && saved;
-  if (oldUser != user) saved = (prefs.putString("user", user) == user.length()) && saved;
-  if (password != prefs.getString("pass", "")) saved = (prefs.putString("pass", password) == password.length()) && saved;
-  if (oldRoot != root) saved = (prefs.putString("root", root) == root.length()) && saved;
+  if (oldUser != user) {
+    prefs.putString("user", user);
+    saved = (prefs.getString("user", "") == user) && saved;
+  }
+  const String oldPassword = prefs.getString("pass", "");
+  if (password != oldPassword) {
+    prefs.putString("pass", password);
+    saved = (prefs.getString("pass", "") == password) && saved;
+  }
+  if (oldRoot != root) {
+    prefs.putString("root", root);
+    saved = (prefs.getString("root", "") == root) && saved;
+  }
   prefs.end();
 
   if (!saved) {
@@ -6983,12 +6996,41 @@ static void serviceWebCommandQueue(){
         if(weatherTaskHandle)xTaskNotifyGive(weatherTaskHandle);
         break;
       }
-      case HUB_WEB_CMD_WIFI_SAVE:
-        netPrefs.begin("netcfg",false);netPrefs.putString("ssid",c.ssid);netPrefs.putString("password",c.password);netPrefs.end();
-        restartPending=true;pendingFactoryReset=false;restartAt=millis()+900;break;
-      case HUB_WEB_CMD_WIFI_RESET:
-        netPrefs.begin("netcfg",false);netPrefs.clear();netPrefs.end();restartPending=true;pendingFactoryReset=false;restartAt=millis()+400;
-        LOG_R("Wi-Fi credentials cleared; Matter fabric preserved");break;
+      case HUB_WEB_CMD_WIFI_SAVE: {
+        bool saved = false;
+        if (netPrefs.begin("netcfg", false)) {
+          netPrefs.putString("ssid", c.ssid);
+          netPrefs.putString("password", c.password);
+          saved = netPrefs.getString("ssid", "") == c.ssid &&
+                  netPrefs.getString("password", "") == c.password;
+          netPrefs.end();
+        }
+        if (saved) {
+          restartPending = true;
+          pendingFactoryReset = false;
+          restartAt = millis() + 900UL;
+          LOG_W("Wi-Fi credentials verified in NVS; restarting to reconnect");
+        } else {
+          LOG_ERR("Wi-Fi credentials were not persisted; keeping current runtime and not rebooting");
+        }
+        break;
+      }
+      case HUB_WEB_CMD_WIFI_RESET: {
+        bool cleared = false;
+        if (netPrefs.begin("netcfg", false)) {
+          cleared = netPrefs.clear();
+          netPrefs.end();
+        }
+        if (cleared) {
+          restartPending = true;
+          pendingFactoryReset = false;
+          restartAt = millis() + 400UL;
+          LOG_R("Wi-Fi credentials cleared; Matter fabric preserved");
+        } else {
+          LOG_ERR("Wi-Fi credential reset failed; not rebooting");
+        }
+        break;
+      }
       case HUB_WEB_CMD_FACTORY_RESET:restartPending=true;pendingFactoryReset=true;restartAt=millis()+300;break;
       default:LOG_ERR("Unknown web command type=%u",c.type);break;
     }
