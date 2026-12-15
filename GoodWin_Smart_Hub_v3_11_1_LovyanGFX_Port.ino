@@ -61,7 +61,7 @@ static const char *goodwinFlashModeName(FlashMode_t mode) {
 }
 
 // ============================================================
-// GoodWin Smart Hub v3.11.5-dev LovyanGFX atomic UI + local adaptive AI + immersive savers
+// GoodWin Smart Hub v3.11.6-dev LovyanGFX atomic UI + local adaptive AI + immersive savers
 // Matter node: LED dimmer + TFT dimmer + one climate endpoint with temperature and RH clusters.
 // Climate endpoint advertises the standard Temperature Sensor device type and exposes
 // Relative Humidity Measurement as an additional server cluster on the same endpoint.
@@ -6410,8 +6410,8 @@ static bool weatherResolveHost(const char *host, IPAddress &resolved) {
     return false;
   }
   const uint32_t started = millis();
-  // Arduino-ESP32 Core 3.3.12 exposes only the two-argument overload.
-  // DNS resolution remains synchronous; this call does not provide a 3-second timeout.
+  // Resolve once and reuse the exact IPv4 address for the subsequent socket connect.
+  // This avoids a second DNS lookup inside HTTPClient/NetworkClientSecure.
   const int ok = WiFi.hostByName(host, resolved);
   const uint32_t elapsed = millis() - started;
   if (ok == 1) {
@@ -6432,6 +6432,7 @@ static void configureWeatherHttp(WiFiClientSecure &client, HTTPClient &https, co
   client.setHandshakeTimeout(5);
   client.setTimeout(5000);
   https.setTimeout(5000);
+  https.setConnectTimeout(5000);
   https.setReuse(false);
   https.setUserAgent(agent);
 }
@@ -6441,6 +6442,7 @@ static void configureWeatherHttp(WiFiClient &client, HTTPClient &http, const cha
   // and MQTT are active and the ESP32 has no PSRAM.
   client.setTimeout(5000);
   http.setTimeout(5000);
+  http.setConnectTimeout(5000);
   http.setReuse(false);
   http.setUserAgent(agent);
 }
@@ -6471,6 +6473,16 @@ static bool fetchOpenMeteo(WeatherSnapshot &v) {
     return false;
   }
   const uint32_t requestStarted = millis();
+  if (!client.connect(resolved, 443, host, nullptr, nullptr, nullptr)) {
+    hubAILastWeatherError = HUB_AI_ERR_TRANSPORT;
+    LOG_ERR("Open-Meteo TLS connect failed: IP=%s elapsed=%lu ms free=%lu largest=%lu",
+            resolved.toString().c_str(), (unsigned long)(millis() - requestStarted),
+            (unsigned long)ESP.getFreeHeap(), (unsigned long)ESP.getMaxAllocHeap());
+    https.end();
+    return false;
+  }
+  LOG_B("Open-Meteo TLS connected: IP=%s free=%lu largest=%lu", resolved.toString().c_str(),
+        (unsigned long)ESP.getFreeHeap(), (unsigned long)ESP.getMaxAllocHeap());
   const int code = https.GET();
   if (code != HTTP_CODE_OK) {
     hubAILastWeatherError = code < 0 ? HUB_AI_ERR_TRANSPORT : HUB_AI_ERR_HTTP;
@@ -6562,6 +6574,16 @@ static bool fetchWttr(WeatherSnapshot &v) {
     return false;
   }
   const uint32_t requestStarted = millis();
+  if (!client.connect(resolved, 80)) {
+    hubAILastWeatherError = HUB_AI_ERR_TRANSPORT;
+    LOG_ERR("wttr.in TCP connect failed: IP=%s elapsed=%lu ms free=%lu largest=%lu",
+            resolved.toString().c_str(), (unsigned long)(millis() - requestStarted),
+            (unsigned long)ESP.getFreeHeap(), (unsigned long)ESP.getMaxAllocHeap());
+    http.end();
+    return false;
+  }
+  LOG_B("wttr.in TCP connected: IP=%s free=%lu largest=%lu", resolved.toString().c_str(),
+        (unsigned long)ESP.getFreeHeap(), (unsigned long)ESP.getMaxAllocHeap());
   const int code = http.GET();
   if (code != HTTP_CODE_OK) {
     hubAILastWeatherError = code < 0 ? HUB_AI_ERR_TRANSPORT : HUB_AI_ERR_HTTP;
@@ -6636,6 +6658,16 @@ static bool fetchMetNo(WeatherSnapshot &v) {
     return false;
   }
   const uint32_t requestStarted = millis();
+  if (!client.connect(resolved, 443, host, nullptr, nullptr, nullptr)) {
+    hubAILastWeatherError = HUB_AI_ERR_TRANSPORT;
+    LOG_ERR("MET Norway TLS connect failed: IP=%s elapsed=%lu ms free=%lu largest=%lu",
+            resolved.toString().c_str(), (unsigned long)(millis() - requestStarted),
+            (unsigned long)ESP.getFreeHeap(), (unsigned long)ESP.getMaxAllocHeap());
+    https.end();
+    return false;
+  }
+  LOG_B("MET Norway TLS connected: IP=%s free=%lu largest=%lu", resolved.toString().c_str(),
+        (unsigned long)ESP.getFreeHeap(), (unsigned long)ESP.getMaxAllocHeap());
   const int code = https.GET();
   if (code != HTTP_CODE_OK) {
     hubAILastWeatherError = code < 0 ? HUB_AI_ERR_TRANSPORT : HUB_AI_ERR_HTTP;
@@ -6897,7 +6929,8 @@ void weatherTask(void *parameter) {
         if (mode == 0) {
           // In low-memory full-feature mode, select the native-HTTP provider.
           // HTTPS providers are considered only when the heap reserve is safe.
-          id = canUseTls ? hubAIChooseWeatherProvider(0) : 1;
+          id = canUseTls ? hubAIChooseWeatherProvider(0) :
+               (hubAIProviderCoolingDown(1, millis()) ? 255 : 1);
           if (!canUseTls) {
             LOG_B("Weather low-memory profile: wttr.in HTTP only; Matter/MQTT remain enabled");
           }
@@ -6910,11 +6943,23 @@ void weatherTask(void *parameter) {
           const uint32_t started = millis();
           const bool fetched = id == 0 ? fetchOpenMeteo(snapshot) :
                               (id == 1 ? fetchWttr(snapshot) : fetchMetNo(snapshot));
-          ok = fetched && applyWeatherSnapshot(snapshot, providerNames[id]);
-          hubAIRecordWeather(id, ok, millis() - started);
-          if (!ok) {
-            LOG_W("Weather provider %s failed; fallback will be evaluated on the next cycle",
-                  providerNames[id]);
+          if (!fetched && hubAILastWeatherError == HUB_AI_ERR_COOLDOWN) {
+            const uint32_t lastAttempt = id == 0 ? weatherOpenMeteoLastAttemptAt :
+                                         (id == 1 ? weatherWttrLastAttemptAt : weatherMetNoLastAttemptAt);
+            const uint32_t cooldown = id == 0 ? 60000UL :
+                                      (id == 1 ? WEATHER_WTTR_COOLDOWN_MS : WEATHER_METNO_COOLDOWN_MS);
+            const uint32_t elapsed = (uint32_t)(millis() - lastAttempt);
+            nextDelay = elapsed < cooldown ? cooldown - elapsed : 60000UL;
+            setWeatherText("Источник на паузе", providerNames[id]);
+            LOG_W("Weather provider %s cooldown: retry in %lu ms; failure counter unchanged",
+                  providerNames[id], (unsigned long)nextDelay);
+          } else {
+            ok = fetched && applyWeatherSnapshot(snapshot, providerNames[id]);
+            hubAIRecordWeather(id, ok, millis() - started);
+            if (!ok) {
+              LOG_W("Weather provider %s failed; fallback will be evaluated on the next cycle",
+                    providerNames[id]);
+            }
           }
         } else if (id < 3) {
           setWeatherText("Ожидание памяти для HTTPS", providerNames[id]);
@@ -6925,8 +6970,14 @@ void weatherTask(void *parameter) {
           nextDelay = 60000UL;
         } else {
           setWeatherText("Ожидание резервного источника", "LOCAL AI");
-          LOG_W("LOCAL AI: all weather providers are in cooldown");
-          nextDelay = 60000UL;
+          LOG_W("LOCAL AI: all eligible weather providers are in cooldown or lack TLS memory reserve");
+          if (!canUseTls && weatherWttrLastAttemptAt) {
+            const uint32_t elapsed = (uint32_t)(millis() - weatherWttrLastAttemptAt);
+            nextDelay = elapsed < WEATHER_WTTR_COOLDOWN_MS ?
+                        WEATHER_WTTR_COOLDOWN_MS - elapsed : 60000UL;
+          } else {
+            nextDelay = 60000UL;
+          }
         }
 
         if (ok) {
@@ -7157,7 +7208,7 @@ static void serviceWebCommandQueue(){
 void setup() {
   Serial.begin(115200);
   Serial.println();
-  Serial.println("[BOOT] GoodWin Smart Hub v3.11.5-dev - Serial console ready @115200");
+  Serial.println("[BOOT] GoodWin Smart Hub v3.11.6-dev - Serial console ready @115200");
   Serial.flush();
   previousEspLogVprintf = esp_log_set_vprintf(webEspLogVprintf);
   // Temporarily expose the first lower-level Wi-Fi/NVS/netif initialization
