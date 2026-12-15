@@ -5096,9 +5096,26 @@ static void drawNexusLayout() {
   }
 
   hubTFT.drawFastHLine(left, footerY - 5, contentW, HUB_LINE);
+  const char *layoutLabel = "ATMOSPHERE";
+  if (clockPage) layoutLabel = analogPage ? "ANALOG CLOCK" : "CLOCK";
+  else if (weatherPage) layoutLabel = "WEATHER";
+  else if (climatePage) layoutLabel = "CLIMATE";
+  else if (lightPage) layoutLabel = "LIGHT";
+  else if (lightClimatePage) layoutLabel = "LIGHT + CLIMATE";
+  else if (lightWeatherPage) layoutLabel = "LIGHT + WEATHER";
+  else if (wifiPage) layoutLabel = "WI-FI";
+  else if (matterPage) layoutLabel = "MATTER";
+  else if (mqttPage) layoutLabel = "MQTT";
+  else if (terminalPage) layoutLabel = "TERMINAL";
+  else if (orbitPage) layoutLabel = "ORBIT";
+  else if (systemPage) layoutLabel = "SYSTEM";
+  else if (compactPage) layoutLabel = "QUICK VIEW";
+  else if (largeDigitsPage) layoutLabel = "LARGE DISPLAY";
+  else if (verticalPage) layoutLabel = "VERTICAL";
+  else if (emptyPage) layoutLabel = "AMBIENT / IDLE";
+  else if (id >= 10 && id <= 13) layoutLabel = "NEXUS THEME";
+  else if (id == 30) layoutLabel = "HIGH CONTRAST";
   hubTFT.setTextSize(1); hubTFT.setTextColor(accent);
-  char layoutLabel[18];
-  strlcpy(layoutLabel, HUB_LAYOUT_NAMES[id < HUB_LAYOUT_COUNT ? id : 0], sizeof(layoutLabel));
   hubTFT.setCursor(left, footerY); hubTFT.print(layoutLabel);
   hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(w - 26, footerY); hubTFT.print("GW");
 }
