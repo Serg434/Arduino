@@ -610,7 +610,7 @@ static volatile bool mqttStateDirty = true;
 static volatile bool mqttDiscoveryPending = false;
 static uint32_t mqttDiscoveryRetryAt = 0;
 static volatile bool mqttConnectedSnapshot = false, mqttTestRequested = false, mqttReconfigureRequested = false;
-static volatile uint32_t mqttCommandDrops = 0, mqttWorkerLastLoopMs = 0;
+static volatile uint32_t mqttWorkerLastLoopMs = 0;
 static QueueHandle_t mqttCommandQueue = nullptr;
 static TaskHandle_t mqttWorkerTaskHandle = nullptr;
 static SemaphoreHandle_t mqttStatusMutex = nullptr;
@@ -668,12 +668,8 @@ static bool startupWifiPending = false;
 static uint32_t startupWifiStartedAt = 0;
 static bool connectedServicesStarted = false;
 static bool hubSntpStarted = false;
-static uint8_t portalApStage = 0;
-static uint32_t portalApStageAt = 0;
 static uint8_t recoveryApStage = 0;
 static uint32_t recoveryApStageAt = 0;
-static bool portalStaRetryPending = false;
-static uint32_t portalStaRetryReadyAt = 0;
 static bool recoveryStaRetryPending = false;
 static uint32_t recoveryStaRetryReadyAt = 0;
 
@@ -2775,12 +2771,12 @@ void applyMqttDisplayOrientation(const String &value) {
 }
 
 void mqttCallback(char *topic, uint8_t *payload, unsigned int length) {
-  if (!mqttCommandQueue || !topic || strlen(topic) >= sizeof(MqttQueuedCommand::topic) || length >= sizeof(MqttQueuedCommand::payload)) { ++mqttCommandDrops; return; }
+  if (!mqttCommandQueue || !topic || strlen(topic) >= sizeof(MqttQueuedCommand::topic) || length >= sizeof(MqttQueuedCommand::payload)) { return; }
   MqttQueuedCommand command = {};
   strlcpy(command.topic, topic, sizeof(command.topic));
   memcpy(command.payload, payload, length);
   command.payload[length] = 0;
-  if (xQueueSend(mqttCommandQueue, &command, 0) != pdTRUE) ++mqttCommandDrops;
+  (void)xQueueSend(mqttCommandQueue, &command, 0);
 }
 void processMqttCommands() {
   if (!mqttCommandQueue) return;
@@ -3358,15 +3354,6 @@ void setupWebServer(){
 // Wait only when the synchronous Arduino mode call reports success but the
 // observable mode has not caught up yet. Never wait after a failed mode call.
 // The timeout is a hard upper bound; an early state transition returns at once.
-static bool waitForWiFiMode(wifi_mode_t expectedMode, uint32_t timeoutMs) {
-  const uint32_t startedAt = millis();
-  do {
-    if (WiFi.getMode() == expectedMode) return true;
-    delay(1);
-  } while ((uint32_t)(millis() - startedAt) < timeoutMs);
-  return WiFi.getMode() == expectedMode;
-}
-
 // ============================================================
 // Wi-Fi setup portal + connection
 // ============================================================
@@ -5070,28 +5057,7 @@ void pushChangedTftFrame() {
 // so an FPS value is misleading when no pixels need updating.
 static void recordTftFrame() {}
 
-// Legacy partial helpers remain available for diagnostics, but the normal UI path
-// bypasses them and always presents a complete off-screen scene.
-static void drawDashboardClockPartial() {
-  const bool landscape = hubTFT.width() > hubTFT.height();
-  drawValueBox(5, 21, 72, 19, HUB_BG, HUB_WHITE, 2, timeText.c_str());
-  const String shortDate = dateText.substring(0, 5);
-  drawValueBox(landscape ? 91 : 82, landscape ? 27 : 28,
-               landscape ? 61 : 40, 12, HUB_BG, HUB_MUTED, 1, shortDate.c_str());
-}
-
-static void drawAnalogClockPartial() {
-  const bool landscape = hubTFT.width() > hubTFT.height();
-  const int16_t cx = hubTFT.width() / 2, cy = landscape ? 62 : 78, r = landscape ? 34 : 42;
-  hubTFT.fillRect(cx - r - 3, cy - r - 3, 2 * r + 6, 2 * r + 6, HUB_BG);
-  hubClockFace(cx, cy, r);
-  const int16_t ty = landscape ? 98 : 130;
-  drawValueBox((hubTFT.width() - 64) / 2, ty - 2, 64, 19, HUB_BG, HUB_WHITE, 2, timeText.c_str());
-  const String shortDate = dateText.substring(0, 5);
-  drawValueBox((hubTFT.width() - 48) / 2, (landscape ? 117 : 148) - 2,
-               48, 12, HUB_BG, HUB_MUTED, 1, shortDate.c_str());
-}
-
+// Live widgets use the shared scene buffer; no legacy partial-render path is active.
 // Render each changing value completely in RAM, then transfer the finished patch.
 // This removes the visible clear-then-print interval during telemetry refreshes. (5.8 KB RAM)
 struct HubValueCacheEntry {
@@ -5183,157 +5149,6 @@ static void drawValueBox(int16_t x, int16_t y, int16_t w, int16_t h,
   strlcpy(entry.value, value, sizeof(entry.value));
 }
 
-static void drawLayoutSensorPartial() {
-  const bool landscape = hubTFT.width() > hubTFT.height();
-  char value[20];
-  if (hubLayoutId == 8) {
-    snprintf(value,sizeof(value),sensorValid?"%.1fC":"--.-C",sensorValid?indoorTempC:0.0f); drawValueBox(28,70,72,22,HUB_BG,HUB_WHITE,2,value);
-    snprintf(value,sizeof(value),sensorValid?"%.0f%% RH":"--%% RH",sensorValid?indoorHumidity:0.0f); drawValueBox(35,94,58,12,HUB_BG,HUB_CYAN,1,value); return;
-  }
-  if (hubLayoutId == 9) {
-    snprintf(value,sizeof(value),sensorValid?"%.1f C":"--.- C",sensorValid?indoorTempC:0.0f); drawValueBox(72,47,48,13,HUB_BG,HUB_GREEN,1,value);
-    snprintf(value,sizeof(value),sensorValid?"%.0f %%":"-- %%",sensorValid?indoorHumidity:0.0f); drawValueBox(72,71,48,13,HUB_BG,HUB_GREEN,1,value); return;
-  }
-  if (hubLayoutId == 0) {
-    snprintf(value, sizeof(value), sensorValid ? "%.1f" : "--.-", sensorValid ? indoorTempC : 0.0f);
-    drawValueBox(landscape ? 12 : 8, 73, landscape ? 60 : 52, 18, HUB_PANEL, HUB_WHITE,
-      (sensorValid && indoorTempC < -9.9f) ? 1 : 2, value);
-  } else if (hubLayoutId == 3) {
-    if (landscape) {
-      snprintf(value, sizeof(value), sensorValid ? "%.1fC" : "--.-C", sensorValid ? indoorTempC : 0.0f);
-      drawValueBox(11, 74, 65, 23, HUB_PANEL, HUB_WHITE, 2, value);
-      snprintf(value, sizeof(value), sensorValid ? "%.1f%%" : "--.-%%", sensorValid ? indoorHumidity : 0.0f);
-      drawValueBox(89, 76, 63, 25, HUB_PANEL2, HUB_WHITE, 2, value);
-    } else {
-      snprintf(value, sizeof(value), sensorValid ? "%.1fC" : "--.-C", sensorValid ? indoorTempC : 0.0f);
-      drawValueBox(37, 55, 80, 21, HUB_PANEL, HUB_WHITE, 2, value);
-      snprintf(value, sizeof(value), sensorValid ? "%.1f%%" : "--.-%%", sensorValid ? indoorHumidity : 0.0f);
-      drawValueBox(37, 117, 80, 25, HUB_PANEL2, HUB_WHITE, 2, value);
-    }
-  } else if (hubLayoutId == 4) {
-    snprintf(value, sizeof(value), sensorValid ? "%.1fC" : "--.-C", sensorValid ? indoorTempC : 0.0f);
-    drawValueBox(landscape ? 11 : 37, landscape ? 74 : 55, landscape ? 65 : 80, 23, HUB_PANEL, HUB_WHITE, 2, value);
-  }
-}
-static void drawLayoutWeatherPartial() {
-  const bool landscape = hubTFT.width() > hubTFT.height();
-  char value[28];
-  if (hubLayoutId == 8) {
-    snprintf(value,sizeof(value),weatherValid?"%.1fC":"--.-C",weatherValid?outdoorTempC:0.0f); drawValueBox(9,137,49,12,HUB_PANEL,HUB_WHITE,1,value);
-    snprintf(value,sizeof(value),weatherValid?"%.0f km/h":"-- km/h",weatherValid?outdoorWindSpeedKmh:0.0f); drawValueBox(70,137,49,12,HUB_PANEL2,HUB_CYAN,1,value); return;
-  }
-  if (hubLayoutId == 9) {
-    snprintf(value,sizeof(value),weatherValid?"%.1f C":"--.- C",weatherValid?outdoorTempC:0.0f); drawValueBox(72,95,48,13,HUB_BG,HUB_GREEN,1,value);
-    snprintf(value,sizeof(value),weatherValid?"%.0f km/h":"-- km/h",weatherValid?outdoorWindSpeedKmh:0.0f); drawValueBox(72,119,48,13,HUB_BG,HUB_GREEN,1,value); return;
-  }
-  if (hubLayoutId == 0) {
-    snprintf(value, sizeof(value), weatherValid ? "%.1f" : "--.-", weatherValid ? outdoorTempC : 0.0f);
-    drawValueBox(landscape ? 88 : 69, 73, landscape ? 61 : 52, 18, HUB_PANEL2, HUB_WHITE,
-      (weatherValid && outdoorTempC < -9.9f) ? 1 : 2, value);
-    if (landscape) {
-      snprintf(value, sizeof(value), weatherValid ? "%d%% %.1fmm" : "--", weatherValid ? outdoorPrecipProbability : 0, weatherValid ? outdoorPrecipMm : 0.0f);
-      drawValueBox(67, 104, 80, 14, HUB_PANEL, HUB_WHITE, 1, value);
-    } else {
-      snprintf(value, sizeof(value), weatherValid ? "%d%%" : "--", weatherValid ? outdoorPrecipProbability : 0);
-      drawValueBox(57, 105, 60, 14, HUB_PANEL, HUB_WHITE, 1, value);
-    }
-  } else if (hubLayoutId == 6) {
-    if (landscape) {
-      hubTFT.fillRect(5,25,45,48,HUB_BG); hubWeatherIcon(28,52,1);
-      snprintf(value,sizeof(value),weatherValid&&!isnan(outdoorTempC)?"%.1fC":"--.-C",weatherValid?outdoorTempC:0.0f);
-      drawValueBox(54,29,100,26,HUB_BG,HUB_WHITE,3,value);
-      snprintf(value,sizeof(value),weatherValid&&!isnan(outdoorFeelsLikeC)?"FEELS %.1fC":"FEELS --",weatherValid?outdoorFeelsLikeC:0.0f);
-      drawValueBox(56,58,96,12,HUB_BG,HUB_MUTED,1,value);
-      snprintf(value,sizeof(value),weatherValid&&!isnan(outdoorHumidity)?"%.0f%%":"--%%",weatherValid?outdoorHumidity:0.0f);
-      drawValueBox(10,98,58,17,HUB_PANEL,HUB_CYAN,2,value);
-      snprintf(value,sizeof(value),weatherValid&&!isnan(outdoorPressureHpa)?"%.0f":"----",weatherValid?outdoorPressureHpa:0.0f);
-      drawValueBox(87,98,61,17,HUB_PANEL2,HUB_WHITE,2,value);
-      snprintf(value,sizeof(value),weatherValid&&!isnan(outdoorWindSpeedKmh)?"WIND %.0fkm/h":"WIND --",weatherValid?outdoorWindSpeedKmh:0.0f);
-      drawValueBox(5,124,72,10,HUB_BG,HUB_MUTED,1,value);
-      snprintf(value,sizeof(value),weatherValid&&!isnan(outdoorCloudCover)?"CLOUD %.0f%%":"CLOUD --",weatherValid?outdoorCloudCover:0.0f);
-      drawValueBox(81,124,74,10,HUB_BG,HUB_MUTED,1,value);
-    } else {
-      hubTFT.fillRect(88,22,38,45,HUB_BG); hubWeatherIcon(100,43,1);
-      snprintf(value,sizeof(value),weatherValid&&!isnan(outdoorTempC)?"%.1fC":"--.-C",weatherValid?outdoorTempC:0.0f);
-      drawValueBox(5,28,90,26,HUB_BG,HUB_WHITE,3,value);
-      snprintf(value,sizeof(value),weatherValid&&!isnan(outdoorFeelsLikeC)?"FEELS %.1fC":"FEELS --",weatherValid?outdoorFeelsLikeC:0.0f);
-      drawValueBox(7,60,112,12,HUB_BG,HUB_MUTED,1,value);
-      snprintf(value,sizeof(value),weatherValid&&!isnan(outdoorHumidity)?"%.0f%%":"--%%",weatherValid?outdoorHumidity:0.0f);
-      drawValueBox(9,94,48,14,HUB_PANEL,HUB_CYAN,2,value);
-      snprintf(value,sizeof(value),weatherValid&&!isnan(outdoorPressureHpa)?"%.0f":"----",weatherValid?outdoorPressureHpa:0.0f);
-      drawValueBox(70,94,48,14,HUB_PANEL2,HUB_WHITE,2,value);
-      snprintf(value,sizeof(value),weatherValid&&!isnan(outdoorWindSpeedKmh)?"WIND %.0fkm/h":"WIND --",weatherValid?outdoorWindSpeedKmh:0.0f);
-      drawValueBox(7,119,112,10,HUB_BG,HUB_MUTED,1,value);
-      snprintf(value,sizeof(value),weatherValid&&!isnan(outdoorCloudCover)?"CLOUD %.0f%%":"CLOUD --",weatherValid?outdoorCloudCover:0.0f);
-      drawValueBox(7,132,112,10,HUB_BG,HUB_MUTED,1,value);
-      snprintf(value,sizeof(value),weatherValid&&outdoorPrecipProbability>=0?"RAIN %d%%":"RAIN --",weatherValid?outdoorPrecipProbability:0);
-      drawValueBox(7,145,60,10,HUB_BG,HUB_MUTED,1,value);
-      snprintf(value,sizeof(value),weatherValid&&!isnan(outdoorUvIndex)?"UV %.1f":"UV --",weatherValid?outdoorUvIndex:0.0f);
-      drawValueBox(72,145,48,10,HUB_BG,HUB_MUTED,1,value);
-    }
-  } else if (hubLayoutId == 2) {
-    if (landscape) {
-      snprintf(value, sizeof(value), weatherValid ? "%.1fC" : "--.-C", weatherValid ? outdoorTempC : 0.0f);
-      drawValueBox(77, 41, 72, 26, HUB_BG, HUB_WHITE, 2, value);
-      snprintf(value, sizeof(value), weatherValid ? "%d%%" : "--", weatherValid ? outdoorPrecipProbability : 0);
-      drawValueBox(108, 99, 35, 14, HUB_PANEL, HUB_WHITE, 1, value);
-    } else {
-      snprintf(value, sizeof(value), weatherValid ? "%.1fC" : "--.-C", weatherValid ? outdoorTempC : 0.0f);
-      drawValueBox(7, 72, 114, 26, HUB_BG, HUB_WHITE, (weatherValid && outdoorTempC < -9.9f) ? 2 : 3, value);
-      snprintf(value, sizeof(value), weatherValid ? "%d%%  %.1fmm" : "--", weatherValid ? outdoorPrecipProbability : 0, weatherValid ? outdoorPrecipMm : 0.0f);
-      drawValueBox(29, 136, 88, 12, HUB_PANEL, HUB_WHITE, 1, value);
-    }
-  } else if (hubLayoutId == 4) {
-    snprintf(value, sizeof(value), weatherValid ? "%.1fC" : "--.-C", weatherValid ? outdoorTempC : 0.0f);
-    drawValueBox(landscape ? 87 : 47, landscape ? 90 : 121, landscape ? 65 : 70, 23, HUB_PANEL2, HUB_WHITE, 2, value);
-  }
-}
-static void drawLayoutLightPartial() {
-  const bool landscape = hubTFT.width() > hubTFT.height();
-  if (hubLayoutId == 0) {
-    if (!landscape) {
-      drawValueBox(25, 135, 58, 13, HUB_PANEL2, HUB_WHITE, 1, lightOn ? "LIGHT ON" : "LIGHT OFF");
-      char value[8]; snprintf(value, sizeof(value), "%u%%", brightnessPercent);
-      drawValueBox(86, 135, 34, 13, HUB_PANEL2, HUB_WHITE, 1, value);
-    }
-  } else if (hubLayoutId == 5) {
-    char value[8]; snprintf(value, sizeof(value), "%u%%", brightnessPercent);
-    if (landscape) {
-      drawValueBox(105, 104, 34, 13, HUB_PANEL, HUB_WHITE, 1, value);
-      hubProgress(25, 115, 110, 6, brightnessPercent, HUB_YELLOW);
-    } else {
-      drawValueBox(87, 126, 28, 13, HUB_PANEL, HUB_WHITE, 1, value);
-      hubProgress(15, 140, 90, 6, brightnessPercent, HUB_YELLOW);
-    }
-  }
-}
-
-static void drawModernLayoutPartials() {
-  const int16_t w = hubTFT.width(), h = hubTFT.height();
-  const bool amber = hubLayoutId == 11;
-  const uint16_t accent = amber ? HUB_YELLOW : (hubLayoutId == 13 ? 0xF81F : HUB_CYAN);
-  const uint16_t panel = hubLayoutId == 12 ? 0x10A4 : HUB_PANEL;
-  char value[24];
-
-  // All live fields use the same checked patch renderer: unchanged text is
-  // skipped; changed text is composed over the correct panel/background.
-  drawValueBox(8, 29, 82, 18, HUB_BG, HUB_WHITE, 2, timeText.c_str());
-  drawValueBox(8, 51, 112, 10, HUB_BG, HUB_MUTED, 1, dateText.c_str());
-
-  snprintf(value, sizeof(value), sensorValid ? "%.1f C" : "--.- C", sensorValid ? indoorTempC : 0.0f);
-  drawValueBox(14, 84, 55, 15, panel, HUB_WHITE, 1, value);
-  snprintf(value, sizeof(value), sensorValid ? "%.0f%% RH" : "--%% RH", sensorValid ? indoorHumidity : 0.0f);
-  drawValueBox(w - 66, 84, 52, 15, panel, accent, 1, value);
-
-  snprintf(value, sizeof(value), weatherValid ? "%.1fC" : "--.-C", weatherValid ? outdoorTempC : 0.0f);
-  drawValueBox(12, 126, (w - 30) / 2, 13, HUB_PANEL, HUB_WHITE, 1, value);
-  snprintf(value, sizeof(value), weatherValid ? "%.0fkm/h" : "--km/h", weatherValid ? outdoorWindSpeedKmh : 0.0f);
-  drawValueBox(18 + (w - 22) / 2, 126, (w - 30) / 2, 13, HUB_PANEL2, accent, 1, value);
-
-  drawValueBox(10, h - 13, 62, 10, HUB_BG, accent, 1,
-               WiFi.status() == WL_CONNECTED ? "ONLINE" : "OFFLINE");
-}
-
 // ============================================================
 // Unified LovyanGFX screensaver engine. All effects use one reusable RGB565
 // scene buffer, one premium gradient background and one synchronized DMA transfer.
@@ -5344,7 +5159,7 @@ void hubMarkActivity() {
     hubSaverActive = false;
     hubForceFullRedraw = true;
     hubDisplayDirty = true;
-    hubClockDirty = hubSensorDirty = hubWeatherDirty = hubLightDirty = false;
+    hubClockDirty = false; hubSensorDirty = false; hubWeatherDirty = false; hubLightDirty = false;
   }
 }
 
@@ -6464,7 +6279,7 @@ void updateSmartHub() {
   } else if (hubSaverId > 0 && hubSaverIdleSeconds > 0 && !hubSaverActive && (uint32_t)(now - hubLastActivityAt) >= (uint32_t)hubSaverIdleSeconds * 1000UL) {
     hubSaverActive = true;
     hubSaverLastFrameAt = now;
-    hubClockDirty = hubSensorDirty = hubWeatherDirty = hubLightDirty = false;
+    hubClockDirty = false; hubSensorDirty = false; hubWeatherDirty = false; hubLightDirty = false;
     initHubScreenSaver();
     drawHubScreenSaverFrame();
     recordTftFrame();
@@ -6477,7 +6292,7 @@ void updateSmartHub() {
       hubSaverActive = false;
       hubForceFullRedraw = true;
       hubDisplayDirty = false;
-      hubClockDirty = hubSensorDirty = hubWeatherDirty = hubLightDirty = false;
+      hubClockDirty = false; hubSensorDirty = false; hubWeatherDirty = false; hubLightDirty = false;
       lastTftDrawAt = now;
       drawSmartHub();
       return;
@@ -7336,7 +7151,7 @@ static void serviceWebCommandQueue(){
       }
       case HUB_WEB_CMD_SAVER_START:{
         bool enabled;uint8_t saver;portENTER_CRITICAL(&hubDataMux);enabled=hubDisplayEnabled;saver=hubSaverId;
-        if(enabled&&saver){hubSaverActive=true;hubDisplayDirty=false;hubClockDirty=hubSensorDirty=hubWeatherDirty=hubLightDirty=false;}
+        if(enabled&&saver){hubSaverActive=true;hubDisplayDirty=false;hubClockDirty = false; hubSensorDirty = false; hubWeatherDirty = false; hubLightDirty = false;}
         portEXIT_CRITICAL(&hubDataMux);
         if(enabled&&saver){hubLastActivityAt=millis();initHubScreenSaver();drawHubScreenSaverFrame();hubSaverLastFrameAt=millis();lastTftDrawAt=hubSaverLastFrameAt;recordTftFrame();}
         break;
