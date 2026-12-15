@@ -4726,6 +4726,12 @@ void drawSmartHub() {
     static bool disabledLogged = false;
     if (!disabledLogged) { LOG_W("TFT rendering skipped: display is disabled in saved state"); disabledLogged = true; }
     // Clear the physical panel even when its backlight is hard-wired to 3.3 V.
+    hubDisplay.waitDMA();
+    if (hubSaverCanvas) {
+      delete hubSaverCanvas;
+      hubSaverCanvas = nullptr;
+      hubSaverCanvasW = hubSaverCanvasH = 0;
+    }
     hubRenderTarget = &hubDisplay;
     hubDisplay.fillScreen(0x0000);
     return;
@@ -4976,11 +4982,21 @@ void drawSmartHub() {
 
 // Main layout renderer: all drawing primitives target the shared scene sprite.
 void pushChangedTftFrame() {
-  // One complete scene -> one SPI/DMA presentation, matching the saver pipeline.
+  // Present one complete scene atomically, then return its 20 KB RGB332 buffer
+  // to the heap. The panel GRAM keeps the image; live values use small patch writes.
   if (hubRenderTarget == hubSaverCanvas && hubSaverCanvas &&
       hubSaverCanvasW == hubDisplay.width() && hubSaverCanvasH == hubDisplay.height()) {
-    hubDisplay.waitDMA(); hubSaverCanvas->pushSprite(0, 0); hubDisplay.waitDMA();
-  } else hubDisplay.waitDMA();
+    hubDisplay.waitDMA();
+    hubSaverCanvas->pushSprite(0, 0);
+    hubDisplay.waitDMA();
+    delete hubSaverCanvas;
+    hubSaverCanvas = nullptr;
+    hubSaverCanvasW = hubSaverCanvasH = 0;
+    hubRenderTarget = &hubDisplay;
+    hubLogResourceSnapshot("tft-framebuffer-released");
+  } else {
+    hubDisplay.waitDMA();
+  }
 }
 
 // Legacy frame counter intentionally disabled. The display is event-driven,
@@ -5112,9 +5128,18 @@ static void drawLayoutSensorPartial() {
     snprintf(value,sizeof(value),sensorValid?"%.0f %%":"-- %%",sensorValid?indoorHumidity:0.0f); drawValueBox(72,71,48,13,HUB_BG,HUB_GREEN,1,value); return;
   }
   if (hubLayoutId == 0) {
-    snprintf(value, sizeof(value), sensorValid ? "%.1f" : "--.-", sensorValid ? indoorTempC : 0.0f);
-    drawValueBox(landscape ? 12 : 8, 73, landscape ? 60 : 52, 18, HUB_PANEL, HUB_WHITE,
-      (sensorValid && indoorTempC < -9.9f) ? 1 : 2, value);
+    snprintf(value, sizeof(value), sensorValid ? "%.1fC" : "--.-C", sensorValid ? indoorTempC : 0.0f);
+    if (landscape) {
+      drawValueBox(10, 65, 66, 20, HUB_PANEL, HUB_WHITE, 2, value);
+      snprintf(value, sizeof(value), sensorValid ? "RH %.0f%%" : "RH --%", sensorValid ? indoorHumidity : 0.0f);
+      drawValueBox(10, 82, 62, 10, HUB_PANEL, HUB_CYAN, 1, value);
+    } else {
+      drawValueBox(10, 64, 64, 18, HUB_PANEL, HUB_WHITE, 2, value);
+      snprintf(value, sizeof(value), sensorValid ? "RH %.0f%%" : "RH --%", sensorValid ? indoorHumidity : 0.0f);
+      drawValueBox(80, 68, 40, 12, HUB_PANEL, HUB_CYAN, 1, value);
+      hubProgress(10, 87, 108, 4,
+                  sensorValid ? (uint8_t)constrain((int)indoorHumidity, 0, 100) : 0, HUB_CYAN);
+    }
   } else if (hubLayoutId == 3) {
     if (landscape) {
       snprintf(value, sizeof(value), sensorValid ? "%.1fC" : "--.-C", sensorValid ? indoorTempC : 0.0f);
@@ -5144,15 +5169,17 @@ static void drawLayoutWeatherPartial() {
     snprintf(value,sizeof(value),weatherValid?"%.0f km/h":"-- km/h",weatherValid?outdoorWindSpeedKmh:0.0f); drawValueBox(72,119,48,13,HUB_BG,HUB_GREEN,1,value); return;
   }
   if (hubLayoutId == 0) {
-    snprintf(value, sizeof(value), weatherValid ? "%.1f" : "--.-", weatherValid ? outdoorTempC : 0.0f);
-    drawValueBox(landscape ? 88 : 69, 73, landscape ? 61 : 52, 18, HUB_PANEL2, HUB_WHITE,
-      (weatherValid && outdoorTempC < -9.9f) ? 1 : 2, value);
+    snprintf(value, sizeof(value), weatherValid ? "%.1fC" : "--.-C", weatherValid ? outdoorTempC : 0.0f);
     if (landscape) {
-      snprintf(value, sizeof(value), weatherValid ? "%d%% %.1fmm" : "--", weatherValid ? outdoorPrecipProbability : 0, weatherValid ? outdoorPrecipMm : 0.0f);
-      drawValueBox(67, 104, 80, 14, HUB_PANEL, HUB_WHITE, 1, value);
+      drawValueBox(88, 65, 61, 20, HUB_PANEL2, HUB_WHITE, 2, value);
+      snprintf(value, sizeof(value), weatherValid ? "W %.0fkm/h" : "W --", weatherValid ? outdoorWindSpeedKmh : 0.0f);
+      drawValueBox(88, 82, 61, 10, HUB_PANEL2, HUB_CYAN, 1, value);
     } else {
-      snprintf(value, sizeof(value), weatherValid ? "%d%%" : "--", weatherValid ? outdoorPrecipProbability : 0);
-      drawValueBox(57, 105, 60, 14, HUB_PANEL, HUB_WHITE, 1, value);
+      hubTFT.fillRect(7, 103, 20, 23, HUB_PANEL2);
+      hubWeatherIcon(17, 114, 1);
+      drawValueBox(34, 107, 58, 18, HUB_PANEL2, HUB_WHITE, 2, value);
+      snprintf(value, sizeof(value), weatherValid ? "W%.0f" : "W--", weatherValid ? outdoorWindSpeedKmh : 0.0f);
+      drawValueBox(98, 108, 24, 16, HUB_PANEL2, HUB_CYAN, 1, value);
     }
   } else if (hubLayoutId == 6) {
     if (landscape) {
@@ -5208,10 +5235,17 @@ static void drawLayoutWeatherPartial() {
 static void drawLayoutLightPartial() {
   const bool landscape = hubTFT.width() > hubTFT.height();
   if (hubLayoutId == 0) {
-    if (!landscape) {
-      drawValueBox(25, 135, 58, 13, HUB_PANEL2, HUB_WHITE, 1, lightOn ? "LIGHT ON" : "LIGHT OFF");
-      char value[8]; snprintf(value, sizeof(value), "%u%%", brightnessPercent);
-      drawValueBox(86, 135, 34, 13, HUB_PANEL2, HUB_WHITE, 1, value);
+    char value[12];
+    if (landscape) {
+      drawValueBox(24, 106, 82, 12, HUB_PANEL, HUB_WHITE, 1, lightOn ? "LIGHT ACTIVE" : "LIGHT STANDBY");
+      snprintf(value, sizeof(value), "%u%%", brightnessPercent);
+      drawValueBox(111, 106, 34, 12, HUB_PANEL, HUB_YELLOW, 1, value);
+      hubProgress(24, 115, 118, 3, brightnessPercent, HUB_YELLOW);
+    } else {
+      drawValueBox(25, 139, 56, 12, HUB_PANEL2, HUB_WHITE, 1, lightOn ? "LIGHT ON" : "LIGHT OFF");
+      snprintf(value, sizeof(value), "%u%%", brightnessPercent);
+      drawValueBox(86, 139, 35, 12, HUB_PANEL2, HUB_YELLOW, 1, value);
+      hubProgress(25, 149, 88, 2, brightnessPercent, HUB_YELLOW);
     }
   } else if (hubLayoutId == 5) {
     char value[8]; snprintf(value, sizeof(value), "%u%%", brightnessPercent);
@@ -6358,10 +6392,23 @@ void updateSmartHub() {
     return;
   }
 
-  // Any visible telemetry change creates a new scene revision. No normal layout
-  // writes piecemeal values to panel GRAM anymore.
-  if (hubClockDirty || hubSensorDirty || hubWeatherDirty || hubLightDirty) {
-    hubDisplayDirty = true; hubForceFullRedraw = true;
+  // The default Atmosphere layout uses small atomic value patches. A full
+  // off-screen scene is reserved for structural changes and layout transitions.
+  const hasLiveChanges = hubClockDirty || hubSensorDirty || hubWeatherDirty || hubLightDirty;
+  if (hasLiveChanges && !hubDisplayDirty && hubLayoutId == 0 &&
+      !hubSaverActive && hubDisplayEnabled) {
+    if (hubClockDirty) drawDashboardClockPartial();
+    if (hubSensorDirty) drawLayoutSensorPartial();
+    if (hubWeatherDirty) drawLayoutWeatherPartial();
+    if (hubLightDirty) drawLayoutLightPartial();
+    hubClockDirty = hubSensorDirty = hubWeatherDirty = hubLightDirty = false;
+    lastTftDrawAt = now;
+    recordTftFrame();
+    return;
+  }
+  if (hasLiveChanges) {
+    hubDisplayDirty = true;
+    hubForceFullRedraw = true;
   }
   if (hubDisplayDirty && now - lastTftDrawAt >= 33) {
     hubDisplayDirty = false; hubClockDirty = false; hubSensorDirty = false; hubWeatherDirty = false; hubLightDirty = false;
@@ -6999,8 +7046,8 @@ static constexpr uint32_t WEATHER_BOOT_GRACE_MS = 60000UL;
 // HTTP-only; TLS is allowed only when a large, explicit heap reserve exists.
 static constexpr uint32_t WEATHER_HTTP_MIN_FREE_HEAP = 24000UL;
 static constexpr uint32_t WEATHER_HTTP_MIN_LARGEST_BLOCK = 12000UL;
-static constexpr uint32_t WEATHER_TLS_MIN_FREE_HEAP = 100000UL;
-static constexpr uint32_t WEATHER_TLS_MIN_LARGEST_BLOCK = 45000UL;
+static constexpr uint32_t WEATHER_TLS_MIN_FREE_HEAP = 55000UL;
+static constexpr uint32_t WEATHER_TLS_MIN_LARGEST_BLOCK = 28000UL;
 static constexpr uint32_t WEATHER_TASK_CREATE_MIN_FREE_HEAP = 36000UL;
 static constexpr uint32_t WEATHER_TASK_CREATE_MIN_LARGEST_BLOCK = 16000UL;
 
