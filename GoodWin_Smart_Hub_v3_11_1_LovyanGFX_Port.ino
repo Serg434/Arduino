@@ -666,6 +666,7 @@ static bool portalMatterStarted = false;
 static bool startupWifiPending = false;
 static uint32_t startupWifiStartedAt = 0;
 static bool connectedServicesStarted = false;
+static bool hubSntpStarted = false;
 static uint8_t portalApStage = 0;
 static uint32_t portalApStageAt = 0;
 static uint8_t recoveryApStage = 0;
@@ -3404,6 +3405,13 @@ bool startAccessPoint(bool recoveryMode) {
   return false;
 }
 
+static void startHubTimeSync() {
+  if (hubSntpStarted || WiFi.status() != WL_CONNECTED) return;
+  configTzTime("Asia/Yekaterinburg", "pool.ntp.org", "time.cloudflare.com", "time.google.com");
+  hubSntpStarted = true;
+  LOG_B("SNTP started after Wi-Fi STA connection; timezone=Asia/Yekaterinburg");
+}
+
 void updatePortalIndicator() {
   const uint32_t now = millis();
   if (now - portalLedLastToggle >= 500) {
@@ -3427,6 +3435,7 @@ void updatePortalIndicator() {
   }
 
   if (WiFi.status() == WL_CONNECTED) {
+    startHubTimeSync();
     portalStaAttemptInProgress = false;
     if (portalWifiConnectedSince == 0) {
       portalWifiConnectedSince = now;
@@ -3488,6 +3497,7 @@ void startConnectedServices() {
   if (connectedServicesStarted || WiFi.status() != WL_CONNECTED) return;
   connectedServicesStarted = true;
   startupWifiPending = false;
+  startHubTimeSync();
   WiFi.setAutoReconnect(true);
   // Reserve HTTP server task/stack before Matter allocates endpoint/session pools.
   serviceWebServerStartup();
@@ -7060,10 +7070,8 @@ void setup() {
     ESP.getFlashChipSpeed() / 1000000UL, ESP.getPsramSize() / 1024UL, ESP.getSdkVersion());
   setupSmartHubDisplay();
   hubLogResourceSnapshot("display-ready");
-  // TEMP DIAGNOSTIC: defer SNTP/configTzTime until Wi-Fi initialization is proven.
-  // Arduino-ESP32 configTzTime() calls esp_netif_init() itself; keep it out of
-  // the pre-Wi-Fi startup path while isolating the esp_wifi_init() failure.
-  LOG_W("SNTP initialization deferred during Wi-Fi startup diagnostics");
+  // SNTP is intentionally started only after STA has a valid connection.
+  LOG_B("SNTP initialization deferred until Wi-Fi STA is connected");
   statePrefs.begin("hubcfg", true);
   hubLayoutId = statePrefs.getUChar("layout", 0); if (hubLayoutId >= HUB_LAYOUT_COUNT) hubLayoutId = 0;
   hubSaverId = statePrefs.getUChar("saver", 0); if (hubSaverId >= HUB_SAVER_COUNT) hubSaverId = 0;
