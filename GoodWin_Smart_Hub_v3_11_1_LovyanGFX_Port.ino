@@ -4716,9 +4716,18 @@ static void drawExtendedLayout(int16_t w, int16_t h) {
 }
 
 void drawSmartHub() {
-  // Every normal layout is rendered into the shared RGB565 scene before SPI output.
-  if (hubLayoutId == 7) hubRenderTarget = &hubDisplay; // Raw SPI benchmark remains direct by design.
-  else ensureHubMainCanvas();
+  // Structural changes use one atomic RGB332 scene. The raw SPI benchmark is direct.
+  if (hubLayoutId == 7) {
+    hubDisplay.waitDMA();
+    if (hubSaverCanvas) {
+      delete hubSaverCanvas;
+      hubSaverCanvas = nullptr;
+      hubSaverCanvasW = hubSaverCanvasH = 0;
+    }
+    hubRenderTarget = &hubDisplay;
+  } else {
+    ensureHubMainCanvas();
+  }
   hubForceFullRedraw = true;
   // Rebuild every widget over its actual background before the scene is presented.
   hubInvalidateValueCache();
@@ -5004,8 +5013,8 @@ void pushChangedTftFrame() {
 // so an FPS value is misleading when no pixels need updating.
 static void recordTftFrame() {}
 
-// Legacy partial helpers remain available for diagnostics, but the normal UI path
-// bypasses them and always presents a complete off-screen scene.
+// Default Atmosphere telemetry uses these small atomic patches. Other layouts
+// retain full-scene presentation when their structure or composition changes.
 static void drawDashboardClockPartial() {
   const bool landscape = hubTFT.width() > hubTFT.height();
   drawValueBox(5, 21, 72, 19, HUB_BG, HUB_WHITE, 2, timeText.c_str());
