@@ -61,7 +61,7 @@ static const char *goodwinFlashModeName(FlashMode_t mode) {
 }
 
 // ============================================================
-// GoodWin Smart Hub v3.11.3-dev LovyanGFX atomic UI + local adaptive AI + immersive savers
+// GoodWin Smart Hub v3.11.5-dev LovyanGFX atomic UI + local adaptive AI + immersive savers
 // Matter node: LED dimmer + TFT dimmer + one climate endpoint with temperature and RH clusters.
 // Climate endpoint advertises the standard Temperature Sensor device type and exposes
 // Relative Humidity Measurement as an additional server cluster on the same endpoint.
@@ -125,12 +125,14 @@ static bool goodwinRateLimitNoisyMatterLog(const char *line) {
     "PacketBuffer: pool EMPTY",
     "Failed to load subscription",
     "has no access at all",
-    "UDP send failed"
+    "UDP send failed",
+    "SendMessage() to UDP",
+    "CASE failed to match destination ID"
   };
-  static uint32_t lastForwardAt[4] = {0, 0, 0, 0};
-  static uint32_t suppressed[4] = {0, 0, 0, 0};
+  static uint32_t lastForwardAt[6] = {0, 0, 0, 0, 0, 0};
+  static uint32_t suppressed[6] = {0, 0, 0, 0, 0, 0};
   const uint32_t now = millis();
-  for (uint8_t i = 0; i < 4; ++i) {
+  for (uint8_t i = 0; i < 6; ++i) {
     if (!strstr(line, needles[i])) continue;
     if (lastForwardAt[i] != 0 && (uint32_t)(now - lastForwardAt[i]) < 5000UL) {
       ++suppressed[i];
@@ -490,7 +492,7 @@ public:
     _http.config.stack_size=8192;
     _http.config.core_id=0;          // Keep HTTP away from Arduino loopTask (core 1).
     _http.config.task_priority=2;     // Below Matter/system tasks; above the MQTT worker.
-    _http.config.max_open_sockets=4;
+    _http.config.max_open_sockets=6; // ESP-IDF reserves 3 sockets; this leaves 3 browser clients.
     _http.config.lru_purge_enable=true;
     _http.maxRequestBodySize=1024;
   }
@@ -519,6 +521,8 @@ public:
   uint32_t maxRequestMs()const{return goodwinHttpDiagnostics.maxRequestMs;}
   uint32_t slowRequestCount()const{return goodwinHttpDiagnostics.slowRequests;}
   uint32_t responseErrorCount()const{return goodwinHttpDiagnostics.responseErrors;}
+  uint8_t clientCount()const{return (uint8_t)_http.count();}
+  uint8_t maxSockets()const{return (uint8_t)_http.config.max_open_sockets;}
   http_method method()const{return _request?_request->method():HTTP_GET;}
   bool hasArg(const char *name){if(!_request||!name)return false;_request->loadParams();return _request->hasParam(name);}
   String arg(const char *name){
@@ -1591,7 +1595,7 @@ renderEffects(0);
 document.getElementById("effectSearch").addEventListener("input",()=>renderEffects(currentEffect));
 document.querySelectorAll(".filter-chip").forEach(button=>button.addEventListener("click",()=>{activeEffectFilter=button.dataset.filter;document.querySelectorAll(".filter-chip").forEach(x=>x.classList.toggle("active",x===button));renderEffects(currentEffect)}));
 document.querySelectorAll(".help details").forEach(item=>item.addEventListener("toggle",()=>{if(item.open){document.querySelectorAll(".help details").forEach(other=>{if(other!==item&&other.open)other.open=false;});}}));
-updateStatus();setInterval(updateStatus,800);
+updateStatus();setInterval(updateStatus,2000);
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
@@ -1709,7 +1713,7 @@ async function updateHubTelemetry(){
  }catch(e){document.getElementById('hubWeatherState').textContent='Нет связи с ESP32';}
 }
 async function updateSystemMonitor(){if(!document.querySelector('[data-panel="system"].active'))return;try{const r=await fetch("/system",{cache:"no-store"});if(!r.ok)throw new Error("HTTP "+r.status);const d=await r.json();const mb=v=>(Number(v)/1024).toFixed(1)+" KB";document.getElementById("sysCpu").textContent=d.cpuMHz+" MHz";document.getElementById("sysTemp").textContent=(d.chipTempC===null||d.chipTempC===undefined||!Number.isFinite(Number(d.chipTempC)))?"недоступно":Number(d.chipTempC).toFixed(1)+" °C";document.getElementById("sysHeap").textContent=mb(d.freeHeap);document.getElementById("sysMinHeap").textContent=mb(d.minFreeHeap);document.getElementById("sysLargest").textContent=mb(d.largestHeap);document.getElementById("sysPsram").textContent=d.psramTotal?mb(d.psramFree)+" / "+mb(d.psramTotal):"нет";document.getElementById("sysFlash").textContent=(Number(d.flashSize)/1048576).toFixed(1)+" MB";document.getElementById("sysRssi").textContent=d.wifiRssi===-127?"нет связи":d.wifiRssi+" dBm";const u=Number(d.uptime);document.getElementById("sysUptime").textContent=Math.floor(u/86400)+"д "+Math.floor(u%86400/3600)+"ч "+Math.floor(u%3600/60)+"м";document.getElementById("sysFps").textContent=d.tftFps+" FPS";document.getElementById("sysTftDraw").textContent=d.tftDrawUs+" µs (avg "+d.tftDrawAvgUs+")";document.getElementById("sysTftPhase").textContent=["PATCH 5×10","AREA 40×40","FULL 128×160"][d.tftPhase]||"—";document.getElementById("sysBoard").textContent=d.boardProfile||"—";document.getElementById("sysChip").textContent=d.chipModel||"—";document.getElementById("sysChipInfo").textContent=(d.chipRevision??"—")+" · "+(d.chipCores??"—")+" ядра";document.getElementById("sysFlashSpeed").textContent=(d.flashSpeedMHz?d.flashSpeedMHz+" MHz":"—")+" · "+(d.flashMode||"—");document.getElementById("sysCore").textContent=d.coreVersion||"—";document.getElementById("sysSdk").textContent=d.sdkVersion||"—";document.getElementById("sysSketch").textContent=mb(d.sketchSize)+" / свободно "+mb(d.freeSketchSpace);document.getElementById("sysMonitorState").textContent="LIVE · "+new Date().toLocaleTimeString();}catch(e){document.getElementById("sysMonitorState").textContent="НЕТ СВЯЗИ · "+(e&&e.message?e.message:"ошибка запроса");}}
-loadHubConfig();updateHubTelemetry();updateSystemMonitor();setInterval(updateSystemMonitor,2000);setInterval(updateHubTelemetry,5000);setInterval(()=>{if(document.querySelector('[data-panel=\"screen\"].active'))loadHubConfig(true);},2000);
+loadHubConfig();updateHubTelemetry();updateSystemMonitor();setInterval(updateSystemMonitor,5000);setInterval(updateHubTelemetry,5000);setInterval(()=>{if(document.querySelector('[data-panel=\"screen\"].active'))loadHubConfig(true);},2000);
 
 </script>
 </body></html>
@@ -1743,7 +1747,8 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
 const $=id=>document.getElementById(id),fmt=(v,n=1)=>v==null||!Number.isFinite(Number(v))?'—':Number(v).toFixed(n),kb=v=>v==null?'—':(Number(v)/1024).toFixed(1)+' KB',put=(id,v)=>$(id).textContent=v;
 function setBar(id,p){$(id).style.width=Math.max(0,Math.min(100,p))+'%'}
 function uptime(s){s=Number(s)||0;return Math.floor(s/86400)+'д '+Math.floor(s%86400/3600)+'ч '+Math.floor(s%3600/60)+'м'}
-async function refresh(){try{const [ar,sr,hr]=await Promise.all([fetch('/api',{cache:'no-store'}),fetch('/system',{cache:'no-store'}),fetch('/hub/data',{cache:'no-store'})]);if(!ar.ok||!sr.ok||!hr.ok)throw Error('HTTP');const [a,s,h]=await Promise.all([ar.json(),sr.json(),hr.json()]);
+let refreshInProgress=false;
+async function refresh(){if(refreshInProgress)return;refreshInProgress=true;try{const [ar,sr,hr]=await Promise.all([fetch('/api',{cache:'no-store'}),fetch('/system',{cache:'no-store'}),fetch('/hub/data',{cache:'no-store'})]);if(!ar.ok||!sr.ok||!hr.ok)throw Error('HTTP');const [a,s,h]=await Promise.all([ar.json(),sr.json(),hr.json()]);
 const online=a.wifi==='CONNECTED';$('liveLed').style.background=online?'var(--green)':'var(--amber)';put('liveState',online?'DEVICE ONLINE':'LIMITED CONNECTION');put('updated',new Date().toLocaleTimeString());put('dateText',h.date||'Данные устройства');
 put('inTemp',fmt(h.indoorTemp)+' °C');put('sensorState',h.indoorTemp==null?'Датчик недоступен':'DHT22 · ONLINE');put('tempRing',h.indoorTemp==null?'—':fmt(h.indoorTemp,0)+'°');$('tempArc').style.strokeDashoffset=182-Math.max(0,Math.min(1,(Number(h.indoorTemp||0)+10)/50))*182;
 put('inHum',fmt(h.indoorHumidity,0)+' %');setBar('humBar',h.indoorHumidity||0);put('humHint',h.indoorHumidity==null?'Нет показаний':h.indoorHumidity<40?'Ниже комфортного диапазона':h.indoorHumidity>60?'Выше комфортного диапазона':'Комфортный диапазон');
@@ -1753,8 +1758,8 @@ put('rssi',a.rssi===-127?'—':a.rssi+' dBm');put('ssid',a.currentSSID||'Сет�
 put('matterState','Matter · '+(a.matter||'—'));put('commissionState',a.commissioned?'Устройство добавлено в fabric':'Ожидание commissioning');put('wifiState',a.wifi||'—');put('mqttState',a.mqttEnabled?(a.mqttConnected?'Подключено':'Не подключено'):'Отключено');put('ip',a.ip||'—');put('lightState',a.on?'Включён':'Выключен');put('effect',a.effectName||'—');
 put('heap',kb(s.freeHeap));setBar('heapBar',s.freeHeap?100*s.freeHeap/(s.freeHeap+Math.max(0,s.minFreeHeap-s.freeHeap)):0);put('largest',kb(s.largestHeap));put('minHeap',kb(s.minFreeHeap));put('chipTemp',s.chipTempC==null?'—':fmt(s.chipTempC)+' °C');put('cpu',s.cpuMHz+' MHz');put('psram',s.psramTotal?kb(s.psramFree)+' / '+kb(s.psramTotal):'Нет');
 put('fps',fmt(s.tftFps,1)+' FPS');put('draw',s.tftDrawUs+' µs');put('drawAvg',s.tftDrawAvgUs+' µs');put('drawMax',s.tftDrawMaxUs+' µs');put('uptime',uptime(s.uptime));put('chip',s.chipModel||'—');put('board',s.boardProfile||'—');put('cores',s.chipCores||'—');put('flash',(Number(s.flashSize)/1048576).toFixed(1)+' MB');put('sdk',s.sdkVersion||'—');put('core',s.coreVersion||'—');put('sketch',kb(s.sketchSize));put('sysStatus','LIVE · '+new Date().toLocaleTimeString());
-}catch(e){put('liveState','NO DATA');$('liveLed').style.background='var(--amber)';put('sysStatus','ОШИБКА ПОЛУЧЕНИЯ ДАННЫХ')}}
-refresh();setInterval(refresh,3000);
+}catch(e){put('liveState','NO DATA');$('liveLed').style.background='var(--amber)';put('sysStatus','ОШИБКА ПОЛУЧЕНИЯ ДАННЫХ')}finally{refreshInProgress=false}}
+refresh();setInterval(refresh,5000);
 </script></body></html>
 )rawliteral";
 
@@ -3144,7 +3149,9 @@ void handleSystemMetrics() {
   json += "\"httpLastRequestMs\":" + String(server.lastRequestMs()) + ",";
   json += "\"httpMaxRequestMs\":" + String(server.maxRequestMs()) + ",";
   json += "\"httpSlowRequests\":" + String(server.slowRequestCount()) + ",";
-  json += "\"httpResponseErrors\":" + String(server.responseErrorCount()) + "}";
+  json += "\"httpResponseErrors\":" + String(server.responseErrorCount()) + ",";
+  json += "\"httpClients\":" + String(server.clientCount()) + ",";
+  json += "\"httpMaxSockets\":" + String(server.maxSockets()) + "}";
   server.send(200, "application/json; charset=utf-8", json);
 }
 
@@ -3255,8 +3262,9 @@ static void serviceWebServerStartup(){
   if(lastStartAttemptAt&&(uint32_t)(now-lastStartAttemptAt)<5000UL)return;
   lastStartAttemptAt=now;
   if(!server.begin()){LOG_ERR("PsychicHttp start failed; retrying in 5 seconds");return;}
-  LOG_H("PsychicHttp started port=80 stack=%u core=0 priority=2 sockets=4 maxBody=1024 mode=%u STA=%s AP=%s",
-    server.stackSize(),(unsigned)WiFi.getMode(),WiFi.localIP().toString().c_str(),WiFi.softAPIP().toString().c_str());
+  LOG_H("PsychicHttp started port=80 stack=%u core=0 priority=2 maxSockets=%u clients=%u maxBody=1024 mode=%u STA=%s AP=%s",
+    server.stackSize(), server.maxSockets(), server.clientCount(), (unsigned)WiFi.getMode(),
+    WiFi.localIP().toString().c_str(), WiFi.softAPIP().toString().c_str());
   hubLogResourceSnapshot("http-started");
 }
 void setupWebServer(){
@@ -6360,7 +6368,7 @@ static bool fetchOpenMeteo(WeatherSnapshot &v) {
 
   WiFiClientSecure client;
   HTTPClient https;
-  configureWeatherHttp(client, https, "GoodWinSmartHub/3.11.3 (+https://github.com/Serg434/Arduino)");
+  configureWeatherHttp(client, https, "GoodWinSmartHub/3.11.5 (+https://github.com/Serg434/Arduino)");
   String url = "https://api.open-meteo.com/v1/forecast?latitude=" + String(WEATHER_LAT, 6) +
     "&longitude=" + String(WEATHER_LON, 6) +
     "&current=temperature_2m,relative_humidity_2m,apparent_temperature,surface_pressure,wind_speed_10m,wind_direction_10m,cloud_cover,uv_index,precipitation,weather_code" +
@@ -6453,7 +6461,7 @@ static bool fetchWttr(WeatherSnapshot &v) {
 
   WiFiClientSecure client;
   HTTPClient https;
-  configureWeatherHttp(client, https, "GoodWinSmartHub/3.11.3 (+https://github.com/Serg434/Arduino)");
+  configureWeatherHttp(client, https, "GoodWinSmartHub/3.11.5 (+https://github.com/Serg434/Arduino)");
   String url = "https://wttr.in/" + String(WEATHER_LAT, 4) + "," + String(WEATHER_LON, 4) + "?format=j1";
   if (!https.begin(client, url)) {
     hubAILastWeatherError = HUB_AI_ERR_TLS_BEGIN;
@@ -6523,7 +6531,7 @@ static bool fetchMetNo(WeatherSnapshot &v) {
   WiFiClientSecure client;
   HTTPClient https;
   // MET Norway requires a unique identifying User-Agent. The project URL is the identifier.
-  configureWeatherHttp(client, https, "GoodWinSmartHub/3.11.3 (https://github.com/Serg434/Arduino)");
+  configureWeatherHttp(client, https, "GoodWinSmartHub/3.11.5 (https://github.com/Serg434/Arduino)");
   const char *responseHeaders[] = { "X-ErrorClass" };
   https.collectHeaders(responseHeaders, 1);
   String url = "https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=" +
@@ -6993,7 +7001,7 @@ static void serviceWebCommandQueue(){
 void setup() {
   Serial.begin(115200);
   Serial.println();
-  Serial.println("[BOOT] GoodWin Smart Hub v3.11.4-dev - Serial console ready @115200");
+  Serial.println("[BOOT] GoodWin Smart Hub v3.11.5-dev - Serial console ready @115200");
   Serial.flush();
   previousEspLogVprintf = esp_log_set_vprintf(webEspLogVprintf);
   // Temporarily expose the first lower-level Wi-Fi/NVS/netif initialization
