@@ -388,7 +388,8 @@ static uint32_t hubAILastPersistAt = 0;
 static uint32_t hubAILastPersistAttemptAt = 0;
 static portMUX_TYPE hubAIPersistMux = portMUX_INITIALIZER_UNLOCKED;
 static constexpr uint32_t WEATHER_WTTR_COOLDOWN_MS = 5UL * 60UL * 1000UL;
-static constexpr uint32_t WEATHER_METNO_COOLDOWN_MS = 3UL * 60UL * 60UL * 1000UL;
+static constexpr uint32_t WEATHER_METNO_FAILURE_COOLDOWN_MS = 5UL * 60UL * 1000UL;
+static constexpr uint32_t WEATHER_METNO_SUCCESS_INTERVAL_MS = 30UL * 60UL * 1000UL;
 static uint8_t hubTestFpsTarget = 20;
 static uint32_t hubTestLastFrameAt = 0;
 static uint32_t hubTestFpsWindowAt = 0;
@@ -6701,9 +6702,13 @@ static bool fetchWttr(WeatherSnapshot &v) {
 static bool fetchMetNo(WeatherSnapshot &v) {
   hubAILastWeatherError = HUB_AI_ERR_NONE;
   const uint32_t now = millis();
-  if (weatherMetNoLastAttemptAt && (uint32_t)(now - weatherMetNoLastAttemptAt) < WEATHER_METNO_COOLDOWN_MS) {
+  const uint32_t metNoAttemptAge = weatherMetNoLastAttemptAt ? (uint32_t)(now - weatherMetNoLastAttemptAt) : UINT32_MAX;
+  const uint32_t metNoSuccessAt = hubAIProvider[2].lastSuccessAt;
+  const uint32_t metNoSuccessAge = metNoSuccessAt ? (uint32_t)(now - metNoSuccessAt) : UINT32_MAX;
+  if (metNoAttemptAge < WEATHER_METNO_FAILURE_COOLDOWN_MS ||
+      metNoSuccessAge < WEATHER_METNO_SUCCESS_INTERVAL_MS) {
     hubAILastWeatherError = HUB_AI_ERR_COOLDOWN;
-    LOG_W("MET Norway cooldown active (30 min policy/cache interval); skipping request");
+    LOG_W("MET Norway cooldown active; failure retry=5 min, successful-data cache=30 min");
     return false;
   }
   weatherMetNoLastAttemptAt = now;
@@ -7001,7 +7006,16 @@ static uint32_t hubAIProviderCooldownRemainingMs(uint8_t id, uint32_t now) {
   uint32_t cooldown = 0;
   if (id == 0) { lastAttempt = weatherOpenMeteoLastAttemptAt; cooldown = 60000UL; }
   else if (id == 1) { lastAttempt = weatherWttrLastAttemptAt; cooldown = WEATHER_WTTR_COOLDOWN_MS; }
-  else if (id == 2) { lastAttempt = weatherMetNoLastAttemptAt; cooldown = WEATHER_METNO_COOLDOWN_MS; }
+  else if (id == 2) {
+    const uint32_t attemptAge = weatherMetNoLastAttemptAt ? (uint32_t)(now - weatherMetNoLastAttemptAt) : UINT32_MAX;
+    const uint32_t successAt = hubAIProvider[2].lastSuccessAt;
+    const uint32_t successAge = successAt ? (uint32_t)(now - successAt) : UINT32_MAX;
+    const uint32_t failureRemaining = attemptAge < WEATHER_METNO_FAILURE_COOLDOWN_MS
+      ? WEATHER_METNO_FAILURE_COOLDOWN_MS - attemptAge : 0;
+    const uint32_t successRemaining = successAge < WEATHER_METNO_SUCCESS_INTERVAL_MS
+      ? WEATHER_METNO_SUCCESS_INTERVAL_MS - successAge : 0;
+    return max(failureRemaining, successRemaining);
+  }
   else return UINT32_MAX;
   if (!lastAttempt) return 0;
   const uint32_t elapsed = (uint32_t)(now - lastAttempt);
@@ -7044,8 +7058,9 @@ static void hubAIRecordWeather(uint8_t id,bool success,uint32_t latencyMs){
 }
 
 static constexpr uint32_t WEATHER_BOOT_GRACE_MS = 60000UL;
-// Full Matter+MQTT mode has roughly 37 KB free heap. Keep the low-memory path
-// HTTP-only; TLS is allowed only when a large, explicit heap reserve exists.
+// The normal Atmosphere render releases its 20 KB RGB332 scene buffer after
+// atomic presentation. TLS is enabled only with a measured reserve of 55 KB
+// free heap and a 28 KB largest block; otherwise the worker uses HTTP-only wttr.
 static constexpr uint32_t WEATHER_HTTP_MIN_FREE_HEAP = 24000UL;
 static constexpr uint32_t WEATHER_HTTP_MIN_LARGEST_BLOCK = 12000UL;
 static constexpr uint32_t WEATHER_TLS_MIN_FREE_HEAP = 55000UL;
