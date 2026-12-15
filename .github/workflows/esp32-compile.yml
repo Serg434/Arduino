@@ -32,6 +32,20 @@ jobs:
           arduino-cli core install esp32:esp32@4.0.0
           arduino-cli core list
 
+      - name: Inspect ESP-IDF TLS memory configuration
+        shell: bash
+        run: |
+          echo "=== ESP-IDF mbedTLS configuration ==="
+          found=0
+          while IFS= read -r -d '' cfg; do
+            if grep -q 'CONFIG_MBEDTLS_' "$cfg"; then
+              echo "--- $cfg"
+              grep -E 'CONFIG_MBEDTLS_(DYNAMIC_BUFFER|SSL_IN_CONTENT_LEN|SSL_OUT_CONTENT_LEN|DYNAMIC_FREE_CONFIG_DATA|DYNAMIC_FREE_CA_CERT|SSL_KEEP_PEER_CERTIFICATE)' "$cfg" || true
+              found=1
+            fi
+          done < <(find "$HOME/.arduino15/packages/esp32" -type f \( -name sdkconfig.h -o -name sdkconfig \) -print0)
+          if [[ "$found" -eq 0 ]]; then echo "No mbedTLS sdkconfig found"; fi
+
       - name: Install pinned libraries
         run: |
           arduino-cli lib update-index
