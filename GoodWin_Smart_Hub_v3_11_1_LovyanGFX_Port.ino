@@ -314,7 +314,7 @@ static int16_t saverWarpX[48], saverWarpY[48];
 static uint8_t saverWarpZ[48], saverWarpSpeed[48];
 static int16_t saverMystifyX[2][4], saverMystifyY[2][4];
 static int8_t saverMystifyVX[2][4], saverMystifyVY[2][4];
-static int16_t saverMystifyTrailX[2][12][4], saverMystifyTrailY[2][12][4];
+static int16_t saverMystifyTrailX[2][10][4], saverMystifyTrailY[2][10][4];
 static uint8_t saverMystifyHead[2], saverMystifyCount[2];
 static int8_t saverPipePath[4][24][3], saverPipeDir[4][3];
 static uint8_t saverPipeHead[4], saverPipeCount[4], saverPipeTick[4];
@@ -323,7 +323,7 @@ static uint8_t saverMazeStackX[64], saverMazeStackY[64];
 static uint8_t saverMazePlayerX, saverMazePlayerY, saverMazeDir, saverMazeMoveTick;
 static int16_t saverGlassX[20], saverGlassY[20];
 static uint8_t saverGlassSpeed[20], saverGlassRadius[20];
-static uint8_t saverFireHeat[40][64];
+static uint8_t saverFireHeat[28][64];
 static int16_t saverCloudX[2] = { -36, 44 };
 static uint8_t saverPulseRadius = 18;
 static int8_t saverPulseDirection = 1;
@@ -5810,18 +5810,18 @@ static void drawHubScreenSaverFrame() {
     }
 
     case 22: { // Mystify 95: two independently bouncing polygons with persistent trails.
-      static const uint16_t cyanTrail[12] = {0x07FF,0x07BF,0x0778,0x05D2,0x04AD,0x0368,0x0244,0x01E3,0x0162,0x0101,0x00A0,0x0040};
-      static const uint16_t magentaTrail[12] = {0xF81F,0xD01B,0xA817,0x8013,0x6810,0x500D,0x400B,0x3008,0x2006,0x1804,0x1002,0x0801};
+      static const uint16_t cyanTrail[10] = {0x07FF,0x07BF,0x0778,0x05D2,0x04AD,0x0368,0x0244,0x01E3,0x0162,0x0101};
+      static const uint16_t magentaTrail[10] = {0xF81F,0xD01B,0xA817,0x8013,0x6810,0x500D,0x400B,0x3008,0x2006,0x1804};
       for (uint8_t layer = 0; layer < 2; ++layer) {
         const uint8_t slot = saverMystifyHead[layer];
         for (uint8_t p = 0; p < 4; ++p) {
           saverMystifyTrailX[layer][slot][p] = saverMystifyX[layer][p];
           saverMystifyTrailY[layer][slot][p] = saverMystifyY[layer][p];
         }
-        saverMystifyHead[layer] = (uint8_t)((slot + 1) % 12);
-        if (saverMystifyCount[layer] < 12) ++saverMystifyCount[layer];
+        saverMystifyHead[layer] = (uint8_t)((slot + 1) % 10);
+        if (saverMystifyCount[layer] < 10) ++saverMystifyCount[layer];
         for (uint8_t age = 0; age < saverMystifyCount[layer]; ++age) {
-          const uint8_t idx = (uint8_t)((saverMystifyHead[layer] + 11 - age) % 12);
+          const uint8_t idx = (uint8_t)((saverMystifyHead[layer] + 9 - age) % 10);
           const uint16_t c = layer ? magentaTrail[age] : cyanTrail[age];
           const uint16_t glow = age < 2 ? (layer ? 0x8013 : 0x03EF) : (layer ? 0x3008 : 0x0148);
           for (uint8_t p = 0; p < 4; ++p) {
@@ -6079,20 +6079,26 @@ static void drawHubScreenSaverFrame() {
     }
 
     case 31: { // Pixel Fire: classic bottom-up cellular fire simulation.
-      for (uint8_t x = 0; x < 64; ++x) saverFireHeat[39][x] = random(160, 256);
-      for (int8_t y = 38; y >= 0; --y) for (uint8_t x = 0; x < 64; ++x) {
+      // 28x64 heat field scales exactly to the current panel dimensions.
+      // This keeps the fire animation while returning 768 bytes to internal DRAM.
+      for (uint8_t x = 0; x < 64; ++x) saverFireHeat[27][x] = random(160, 256);
+      for (int8_t y = 26; y >= 0; --y) for (uint8_t x = 0; x < 64; ++x) {
         const uint8_t below = saverFireHeat[y + 1][x];
         const uint8_t decay = random(0, 4);
         saverFireHeat[y][x] = below > decay ? below - decay : 0;
       }
-      for (uint8_t y = 0; y < 39; ++y) for (uint8_t x = 0; x < 64; ++x) {
+      for (uint8_t y = 0; y < 28; ++y) for (uint8_t x = 0; x < 64; ++x) {
         const uint8_t heat = saverFireHeat[y][x];
         uint8_t red = 0, green = 0, blue = 0;
         if (heat < 85) red = heat * 3;
         else if (heat < 170) { red = 255; green = (heat - 85) * 3; }
         else { red = 255; green = 255; blue = (heat - 170) * 3; }
         const uint16_t c = cv.color565(red, green, blue);
-        cv.fillRect(x * 2, y * 3, 2, 3, c);
+        const int16_t x0 = (int16_t)((uint16_t)x * w / 64U);
+        const int16_t x1 = (int16_t)((uint16_t)(x + 1) * w / 64U);
+        const int16_t y0 = (int16_t)((uint16_t)y * h / 28U);
+        const int16_t y1 = (int16_t)((uint16_t)(y + 1) * h / 28U);
+        cv.fillRect(x0, y0, max(1, x1 - x0), max(1, y1 - y0), c);
       }
       break;
     }
