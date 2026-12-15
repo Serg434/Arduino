@@ -5767,7 +5767,7 @@ static void initHubScreenSaver() {
       "VORTEX TUNNEL", "RAIN ON GLASS", "PIXEL FIRE", "ORBITAL CLOCK"
     };
     hubDisplay.setTextSize(1);
-    hubDisplay.setTextColor(HUB_CYAN, HUB_BG);
+    hubDisplay.setTextColor(hubSaverAccentColor(), HUB_BG);
     hubDisplay.setCursor(7, 7);
     hubDisplay.print(SAVER_TITLES[hubSaverId < HUB_SAVER_COUNT ? hubSaverId : 0]);
     hubDisplay.drawFastHLine(7, 19, w - 14, HUB_LINE);
@@ -5854,6 +5854,25 @@ static void initHubScreenSaver() {
     saverGlassSpeed[i] = random(1, 4); saverGlassRadius[i] = random(2, 5);
   }
   memset(saverFireHeat, 0, sizeof(saverFireHeat));
+}
+
+static uint16_t hubSaverAccentColor() {
+  switch (hubSaverId) {
+    case 10: return HUB_MINT;       // Aurora
+    case 11: return HUB_VIOLET;     // DNA
+    case 12: return HUB_VIOLET;     // Nebula
+    case 13: return 0x07E0;         // Matrix green
+    case 16: return HUB_MINT;       // Radar
+    case 21: return 0xE71C;         // Starfield neutral white
+    case 22: return 0x7D7C;         // Windows 95 Mystify blue
+    case 23: return 0xFFFF;         // Starfield white
+    case 24: return 0x07FF;         // Windows 95 Pipes cyan
+    case 25: return 0xFFE0;         // Windows 95 Maze yellow
+    case 26: return HUB_CYAN;       // Neon Rift
+    case 30: return 0x5DDF;         // Rain on glass
+    case 31: return HUB_ORANGE;     // Pixel fire
+    default: return HUB_CYAN;
+  }
 }
 
 static void drawSaverCanvasBackdrop(lgfx::LGFX_Sprite &cv, int16_t w, int16_t h) {
@@ -6649,7 +6668,7 @@ static void drawHubScreenSaverFrame() {
       cv.fillRect(0, 0, w, 23, HUB_BG);
       cv.fillRect(0, h - 21, w, 21, HUB_BG);
       cv.setTextSize(1);
-      cv.setTextColor(HUB_CYAN, HUB_BG);
+      cv.setTextColor(hubSaverAccentColor(), HUB_BG);
       cv.setCursor(7, 7);
       cv.print(SAVER_TITLES[hubSaverId < HUB_SAVER_COUNT ? hubSaverId : 0]);
       cv.drawFastHLine(7, 19, w - 14, HUB_LINE);
