@@ -9,6 +9,7 @@ on:
       - fix/wifi-softap-init-6419b6b
       - refactor/goodwin-control-plane
       - refactor/goodwin-nextgen
+      - design/goodwin-nexus-ambient-v1
   pull_request:
     branches:
       - dev/lovyangfx-tft-port

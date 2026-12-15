@@ -81,10 +81,11 @@ static const char *goodwinFlashModeName(FlashMode_t mode) {
 #define LOG_RESET      1
 #define LOG_STATUS     1
 
-// Temporary resource-isolation switches for HTTP server validation.
-// Keep subsystem implementations intact; set to 1 when ready to re-enable.
-#define GOODWIN_ENABLE_MATTER 1
-#define GOODWIN_ENABLE_MQTT   1
+// NEXUS design/stability phase: keep integration stacks out of the RAM budget.
+// Implementations and configuration UI remain in the sketch; re-enable deliberately
+// after TFT, weather and HTTP pass hardware endurance tests.
+#define GOODWIN_ENABLE_MATTER 0
+#define GOODWIN_ENABLE_MQTT   0
 
 // Diagnostic ring buffer is allocated only while web diagnostics are explicitly enabled.
 static constexpr uint8_t WEB_LOG_CAPACITY = 40;
@@ -1409,8 +1410,77 @@ body[data-theme="light"]{background:radial-gradient(ellipse at 10% 0%,#d4f1f8,tr
 @media(max-width:650px){.app{padding:10px 11px 28px}.header{top:6px;padding:10px 11px;border-radius:16px}.brand-name{font-size:13px}.brand-sub{font-size:8px;letter-spacing:1px}.header-tools{gap:5px}.header-tools>.btn{padding:8px 9px;font-size:9px}.connection{padding:7px 8px;font-size:8px}.theme-switch button{width:24px;height:24px}.control-nav{top:67px;gap:5px}.control-nav a{padding:9px 11px;font-size:10px}.control-intro{display:block;padding:18px 3px 8px}.control-intro h1{font-size:27px}.intro-stamp{display:inline-flex;margin-top:12px}.grid-main{grid-template-columns:1fr}.side-status{grid-template-columns:1fr 1fr}.hub-climate-grid{grid-template-columns:1fr}.hub-weather-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.hub-controls,.integration-grid{grid-template-columns:1fr}.wifi-current{flex-wrap:wrap}.wifi-current .scan-button{width:100%}.wifi-form,.mqtt-form{grid-template-columns:1fr}.wifi-form button,.mqtt-form button{grid-column:auto}.system-monitor{grid-template-columns:1fr 1fr}.power-actions{flex-wrap:wrap}.power-actions .btn{flex:1}.footer{font-size:8px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 </style>
+<style>
+/* GOODWIN NEXUS — premium ambient interface */
+:root{color-scheme:dark;--bg:#080d0c;--panel:#111a17;--panel2:#0d1513;--line:#293b34;--text:#f1f3e9;--muted:#91a399;--accent:#d4ff70;--mint:#83dfc1;--violet:#b7a5ff;--danger:#ff7c82;--radius:18px}
+html{scroll-behavior:smooth;scroll-padding-top:132px}
+body{background:radial-gradient(ellipse at 12% -8%,#b5e66c12,transparent 32%),radial-gradient(ellipse at 92% 18%,#9a8bff0c,transparent 30%),linear-gradient(180deg,#080d0c,#0b1110 58%,#080d0c);color:var(--text);font-family:Inter,"SF Pro Display",ui-sans-serif,system-ui,sans-serif;letter-spacing:-.01em}
+body:before{background:linear-gradient(#d4ff7008 1px,transparent 1px),linear-gradient(90deg,#d4ff7008 1px,transparent 1px);background-size:48px 48px;mask-image:linear-gradient(#000,transparent 78%)}
+.app{max-width:1480px;padding:20px clamp(14px,3vw,42px) 48px}
+.header{top:8px;border:1px solid #35443b;background:#0b1210ed;border-radius:16px;box-shadow:0 12px 38px #0005;backdrop-filter:blur(22px);padding:11px 15px}
+.logo{border-radius:12px;background:var(--accent);color:#10170d;box-shadow:none;width:40px;height:40px;font-size:21px}
+.brand-name{font-size:15px;letter-spacing:-.5px;font-weight:760}.brand-sub{color:#819187;font-size:9px;letter-spacing:2px}
+.connection{border-color:#405248;background:#111b17;color:#c3d0c4;letter-spacing:.8px}
+.dot,.pulse-dot{background:var(--accent);box-shadow:0 0 0 4px #d4ff7018}
+.theme-switch{border-color:#34443a;background:#0c1411}.theme-switch button.active{background:var(--accent);color:#10170d}
+.control-nav{top:72px;background:linear-gradient(180deg,#080d0cf5 75%,transparent);padding:9px 0}
+.control-nav a{border:1px solid #2b3931;border-radius:10px;background:#0e1713;color:#aab8ad;padding:9px 13px}
+.control-nav a span{color:var(--accent)}.control-nav a:hover,.control-nav a:focus-visible{border-color:var(--accent);background:#18231b;color:#f3f5e9}
+.control-intro{padding:27px 4px 14px}.eyebrow,.view-heading>span{color:var(--accent);font-size:9px;letter-spacing:2.6px}
+.control-intro h1{font-size:clamp(28px,4vw,48px);font-weight:620;letter-spacing:-2.2px;line-height:1.02}
+.control-intro p,.view-heading p{color:#9aa99e;font-size:12px;line-height:1.65}
+.intro-stamp{border-color:#34443a;border-radius:9px;background:#101914;color:#a8b6a9}
+.view-panel{margin-top:30px}.view-heading{margin-bottom:13px}.view-heading h2{font-size:21px;font-weight:620;letter-spacing:-.8px}
+.card{border:1px solid #2c3b33;border-radius:18px;background:linear-gradient(145deg,#141e19f5,#0d1512f5);box-shadow:0 14px 38px #0003,inset 0 1px #ffffff08;backdrop-filter:blur(16px)}
+.card:after{display:none}.hero{background:radial-gradient(ellipse at 86% 12%,#d4ff7010,transparent 38%),linear-gradient(145deg,#18231b,#101813 70%);border-color:#45533d;padding:25px 27px}
+.hero .eyebrow{color:var(--accent)}.hero-icon{width:54px;height:54px;border-radius:15px;background:#d4ff7010;border:1px solid #d4ff7030;color:var(--accent);font-size:26px}
+.hero-icon.active{color:var(--accent);background:#d4ff7018;border-color:#d4ff7070;box-shadow:0 0 26px #d4ff7015;animation:none}
+.hero h1{font-weight:620;letter-spacing:-1.3px}.hero-description{color:#9aa99e}
+.side-status{gap:9px}.status-item{border:1px solid #2a3931;border-radius:12px;background:#0e1712;padding:13px}
+.status-label{color:#91a197;font-size:9px;letter-spacing:1px;text-transform:uppercase}.status-value{font-size:14px;font-weight:680;color:#f0f3e9}
+.section{padding:20px}.section-head h2{font-size:14px;font-weight:650;letter-spacing:-.35px}.section-head>span{color:#93a298}
+.climate-zone{border:1px solid #2c3b32;border-radius:14px;background:#101914}
+.hub-live .status-item{background:#0b130f;border-color:#29382f}
+.effect-tools{gap:12px}.effect-search,.field,input.field,select.field{border:1px solid #34443a;border-radius:10px;background:#0b130f;color:#eef2e8;min-height:42px}
+.field:focus,.effect-search:focus{border-color:var(--accent);box-shadow:0 0 0 3px #d4ff7018}
+.effect-filters{gap:6px}.filter-chip{border:1px solid #35443a;border-radius:8px;background:#101914;color:#aab7ac;padding:8px 11px}
+.filter-chip:hover{border-color:var(--accent);color:var(--text)}.filter-chip.active{background:var(--accent);color:#11180d;border-color:var(--accent);box-shadow:none;font-weight:750}
+.effects-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}
+.effect{min-height:104px;border:1px solid #2c3b32;border-radius:13px;background:linear-gradient(145deg,#17211b,#101713);box-shadow:none;padding:13px;transition:transform .18s,border-color .18s,background .18s}
+.effect:hover{transform:translateY(-2px);border-color:#839b6a;background:#1a261c;box-shadow:0 8px 20px #0003}
+.effect.active{border-color:var(--accent);background:linear-gradient(145deg,#28351f,#172017);box-shadow:inset 0 0 0 1px #d4ff7020}
+.effect.active:after{background:var(--accent);box-shadow:none}.effect-icon{filter:none;font-size:22px;color:var(--accent)}
+.effect.active .effect-icon{animation:none}.effect-name{font-size:11px;font-weight:700}.effect-description{font-size:9px;color:#91a197}
+.btn{border:1px solid #405046;border-radius:10px;background:#17211b;color:#e5ebe0;box-shadow:none;min-height:40px;font-size:11px}
+.btn:hover{border-color:var(--accent);transform:translateY(-1px);filter:none}.btn-primary{background:var(--accent);border-color:var(--accent);color:#11180d;box-shadow:none}
+.btn-danger{background:#2b1718;border-color:#6b393b;color:#ffb4b2}
+.dimmer{border:1px solid #34443a;border-radius:12px;background:#0d1711}.dimmer-head{color:#9aaa9e}.dimmer-value{background:none;color:var(--accent);-webkit-text-fill-color:var(--accent)}
+input[type=range],.dimmer input{accent-color:var(--accent);background:linear-gradient(90deg,#d4ff70,#83dfc1)}
+.dimmer input::-webkit-slider-thumb{border-color:var(--accent);box-shadow:0 0 0 4px #d4ff7018}
+.wifi-current{border:1px solid #35463a;border-radius:14px;background:#111b15;box-shadow:none}
+.wifi-orb{background:#d4ff7012;color:var(--accent);box-shadow:none;border:1px solid #d4ff7025}
+.network-item{border:1px solid #2e3e34;border-radius:10px;background:#0e1712}.network-item:hover,.network-item.selected{border-color:var(--accent);background:#18231a;box-shadow:none}
+.help details{border:1px solid #2d3c33;border-radius:11px;background:#0e1712}.help details[open]{border-color:#82996a;box-shadow:none}.help summary:after{color:var(--accent)}
+.help-box,.status-item,.pair-code{background:#0e1712;border-color:#2d3c33}.pair-code:hover{border-color:var(--accent);background:#172119}.pair-code strong{color:var(--accent)}
+.mqtt-enable{border-color:#34443a;background:#0e1712}.mqtt-enable input{accent-color:var(--accent)}
+.qr-wrap #qrcode{border-radius:10px}.toast{background:#18231b;border:1px solid #60734c;color:#f2f5e9;box-shadow:0 12px 35px #0008}
+.footer{color:#718077;letter-spacing:1.7px}
+@media(max-width:900px){.effects-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:700px){.app{padding:12px 12px 30px}.header{top:5px}.control-nav{top:67px}.control-intro{padding-top:20px}.control-intro h1{font-size:32px}.effects-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.hero{padding:20px}.section{padding:16px}}
+@media(max-width:430px){.effects-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.effect{min-height:96px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;scroll-behavior:auto!important;transition:none!important}}
+body[data-theme="light"]{--bg:#edf0e8;--text:#182019;--muted:#647166;color-scheme:light;background:linear-gradient(180deg,#f3f5ed,#e9eee5)}
+body[data-theme="light"] .header,body[data-theme="light"] .card,body[data-theme="light"] .section{background:#f8faf4;border-color:#d4ddcf;box-shadow:0 8px 24px #26351d0c}
+body[data-theme="light"] .control-nav{background:linear-gradient(180deg,#edf0e8f5 75%,transparent)}
+body[data-theme="light"] .control-nav a,body[data-theme="light"] .status-item,body[data-theme="light"] .effect,body[data-theme="light"] .field,body[data-theme="light"] .help details{background:#f2f5ed;border-color:#d5ded1;color:#20291f}
+body[data-theme="light"] .brand-name,body[data-theme="light"] .status-value,body[data-theme="light"] .section-head h2,body[data-theme="light"] .view-heading h2{color:#20291f}
+body[data-theme="light"] .hero{background:linear-gradient(145deg,#edf4df,#f9faf5)}
+body[data-theme="light"] .hero-description,body[data-theme="light"] .control-intro p{color:#657366}
+body[data-theme="light"] .btn{background:#e8eee1;color:#253021;border-color:#cad6c3}
+body[data-theme="light"] .btn-primary{background:#a9d94c;border-color:#a9d94c;color:#17210e}
+</style>
 </head>
-<body><div class="app"><header class="header"><div class="brand"><div class="logo">✦</div><div><div class="brand-name">GoodWin Smart Hub</div><div class="brand-sub">SMART HOME CONTROL · CONTROL PLANE · 3.12.0 DEV</div></div></div><div class="header-tools"><a class="btn" href="/dashboard" style="text-decoration:none;display:inline-flex;align-items:center">◈ Dashboard</a><div class="theme-switch" aria-label="Тема интерфейса"><button type="button" id="themeAuto" title="Авто">A</button><button type="button" id="themeLight" title="Светлая">☼</button><button type="button" id="themeDark" title="Тёмная">☾</button></div><div class="connection"><span class="dot" id="connectionDot"></span><span id="connectionText">ONLINE</span></div></div></header><nav class="control-nav" aria-label="Разделы GoodWin">
+<body><div class="app"><header class="header"><div class="brand"><div class="logo">✦</div><div><div class="brand-name">GoodWin Smart Hub</div><div class="brand-sub">AMBIENT INTELLIGENCE · LOCAL CONTROL</div></div></div><div class="header-tools"><a class="btn" href="/dashboard" style="text-decoration:none;display:inline-flex;align-items:center">◈ Dashboard</a><div class="theme-switch" aria-label="Тема интерфейса"><button type="button" id="themeAuto" title="Авто">A</button><button type="button" id="themeLight" title="Светлая">☼</button><button type="button" id="themeDark" title="Тёмная">☾</button></div><div class="connection"><span class="dot" id="connectionDot"></span><span id="connectionText">ONLINE</span></div></div></header><nav class="control-nav" aria-label="Разделы GoodWin">
 <a href="#overview"><span>01</span> Обзор</a><a href="#lighting"><span>02</span> Свет</a>
 <a href="#display"><span>03</span> Дисплей</a><a href="#network"><span>04</span> Сеть</a>
 <a href="#integrations"><span>05</span> Интеграции</a><a href="#system"><span>06</span> Система</a></nav>
@@ -1519,7 +1589,7 @@ body[data-theme="light"]{background:radial-gradient(ellipse at 10% 0%,#d4f1f8,tr
 <details><summary>Сеть, адрес устройства и OTA</summary><div class="help-body"><ul><li><strong>IP-адрес:</strong> текущий адрес ESP32 в локальной сети.</li><li><strong>goodwin-light.local:</strong> локальное имя через mDNS; поддержка зависит от устройства, с которого открывается страница.</li><li><strong>ESP-SETUP:</strong> резервная точка доступа для первичной настройки и восстановления.</li><li><strong>OTA:</strong> обновление прошивки по Wi-Fi с помощью Arduino IDE; доступно только после установки собственного пароля OTA в скетче.</li><li><strong>Локальное управление:</strong> панель работает в локальной сети; Matter не требует облачного сервера.</li></ul></div></details>
 <details><summary>Индикаторы и диагностика</summary><div class="help-body"><ul><li>Красный светодиод питания на большинстве DevKit V1 аппаратный и не управляется прошивкой.</li><li>GPIO2 — управляемый светодиод, который используется как световой выход и для эффектов.</li><li>Статус Wi-Fi, Matter, сопряжения и текущего эффекта обновляется автоматически.</li><li>Serial Monitor: скорость <strong>115200</strong>. Логи имеют метки BOOT, WIFI, MATTER, BUTTON, EFFECT, WEB, RESET, STATUS и ERROR.</li><li>Если устройство не открывается по имени, используй IP-адрес из роутера.</li></ul></div></details>
 </div></section><section class="card section maintenance"><div class="section-head"><h2>Обслуживание</h2><span>DEVICE</span></div><p class="pair-note">Сброс Wi-Fi оставляет Matter-сопряжение. Полный сброс удаляет и Wi-Fi, и Matter.</p><div class="power-actions"><button class="btn" onclick="resetWiFi()">Сбросить только Wi-Fi</button><button class="btn btn-danger" onclick="resetDevice()">Полный заводской сброс</button></div></section></section>
-</main><div class="footer">GOODWIN SMART HOME · LOCAL CONTROL</div></div><div class="toast" id="toast">Готово</div><script>
+</main><div class="footer">GOODWIN NEXUS · AMBIENT INTELLIGENCE</div></div><div class="toast" id="toast">Готово</div><script>
 const effects=[
   ["☀","Постоянный свет","Непрерывное свечение"],
   ["◉","Медленный импульс","Длинный цикл включения и паузы"],
@@ -1773,9 +1843,35 @@ body:before{background-size:40px 40px;opacity:.72}.shell{max-width:1440px;paddin
 .ring .value{stroke:#62e1ef}.bar{background:#263a53}.bar i{background:linear-gradient(90deg,#62e1ef,#8c92ff)}
 .footer{border-top:1px solid #263a52;margin-top:24px;padding-top:16px}
 @media(max-width:650px){.shell{padding:14px 12px 30px}.top{top:5px}.intro{padding-top:16px}.intro h1{font-size:30px}}
+
+/* GOODWIN NEXUS / SYSTEM ATLAS */
+:root{color-scheme:dark;--bg:#080d0c;--panel:#121b16;--panel2:#0d1511;--line:#2d3d33;--txt:#f0f3e9;--muted:#93a298;--accent:#d4ff70;--mint:#83dfc1;--violet:#b7a5ff;--green:#a9e77d;--amber:#f2c27d}
+body{background:radial-gradient(ellipse at 12% -10%,#d4ff7010,transparent 34%),radial-gradient(ellipse at 92% 5%,#b7a5ff0b,transparent 32%),linear-gradient(180deg,#080d0c,#0c1310 65%,#080d0c);color:var(--txt);font-family:Inter,"SF Pro Display",ui-sans-serif,system-ui,sans-serif}
+body:before{background:linear-gradient(#d4ff7007 1px,transparent 1px),linear-gradient(90deg,#d4ff7007 1px,transparent 1px);background-size:48px 48px;mask-image:linear-gradient(#000,transparent 80%)}
+.shell{max-width:1500px;padding:22px clamp(14px,3vw,42px) 44px}
+.top{top:8px;padding:11px 15px;border:1px solid #35443a;border-radius:15px;background:#0b1210ed;box-shadow:0 12px 36px #0005;backdrop-filter:blur(22px)}
+.logo{width:40px;height:40px;border-radius:12px;background:var(--accent);color:#11180d;box-shadow:none}
+.brand b{font-size:15px;letter-spacing:-.4px}.brand small{color:#87968a;letter-spacing:2px}
+.pill,.nav{border:1px solid #34443a;border-radius:9px;background:#101914;color:#b1beb1}.led{background:var(--accent);box-shadow:0 0 0 4px #d4ff7018}
+.intro{padding:26px 3px 14px}.eyebrow{color:var(--accent);letter-spacing:2.6px}.intro h1{font-size:clamp(30px,4.2vw,50px);font-weight:620;letter-spacing:-2.2px}
+.intro p{color:#9aa99e;line-height:1.6}.stamp{color:#91a095}
+.grid{gap:12px}.card{padding:19px;border:1px solid #2c3b32;border-radius:17px;background:linear-gradient(145deg,#141e18f5,#0d1511f5);box-shadow:0 12px 34px #0003,inset 0 1px #ffffff08;backdrop-filter:blur(14px)}
+.card:after{display:none}.cardhead h2{font-size:10px;letter-spacing:1.3px;color:#bdc9bc;font-weight:700}
+.tag{border:1px solid #39493d;border-radius:7px;background:#0e1712;color:#a7b59f}
+.metric{font-weight:640;letter-spacing:-1.8px}.unit{color:#a7b4a7}.sub{color:#91a095}
+.iconbox{border:1px solid #d4ff7022;border-radius:10px;background:#d4ff700d;color:var(--accent)}
+.ring .track{stroke:#2d4033}.ring .value{stroke:var(--accent)}
+.spark path{stroke:var(--mint)}.weatheritem,.mini,.bigstatus{border:1px solid #2a3a30;border-radius:11px;background:#0d1611}
+.weatheritem small,.mini small{color:#92a095}.weatheritem b,.mini b{color:#eef2e8;font-weight:650}
+.bar{background:#28382e}.bar i{background:linear-gradient(90deg,var(--accent),var(--mint))}
+.bigstatus .symbol{background:#d4ff7010;color:var(--accent)}
+.statusline{border-bottom:1px solid #243229;padding-bottom:8px}.statusline span{color:#93a196}.statusline b{color:#eaf0e5}
+.footer{border-top:1px solid #29382e;color:#718077;letter-spacing:1.4px;padding-top:15px}
+.nav:hover,.nav.active{border-color:var(--accent);background:#19231a;color:var(--accent)}
+@media(max-width:650px){.shell{padding:12px 12px 28px}.top{top:5px}.intro h1{font-size:32px}.card{padding:15px}}
 </style></head><body><main class="shell">
-<header class="top"><div class="brand"><div class="logo">✦</div><div><b>GoodWin Smart Hub</b><small>LIVE SYSTEM DASHBOARD</small></div></div><div class="topright"><a class="nav" href="/">← Управление</a><div class="pill"><i class="led" id="liveLed"></i><span id="liveState">CONNECTING</span></div></div></header>
-<section class="intro"><div><div class="eyebrow">OVERVIEW / REAL-TIME TELEMETRY</div><h1>System Core</h1><p>Живая телеметрия, климат и состояние аппаратных подсистем GoodWin Smart Hub.</p></div><div class="stamp">ОБНОВЛЕНИЕ <b id="updated">—</b><br><span id="dateText">Данные устройства</span></div></section>
+<header class="top"><div class="brand"><div class="logo">✦</div><div><b>GoodWin Smart Hub</b><small>NEXUS / SYSTEM ATLAS</small></div></div><div class="topright"><a class="nav" href="/">← Управление</a><div class="pill"><i class="led" id="liveLed"></i><span id="liveState">CONNECTING</span></div></div></header>
+<section class="intro"><div><div class="eyebrow">OVERVIEW / REAL-TIME TELEMETRY</div><h1>System Atlas</h1><p>Живая телеметрия, климат и состояние аппаратных подсистем GoodWin Smart Hub.</p></div><div class="stamp">ОБНОВЛЕНИЕ <b id="updated">—</b><br><span id="dateText">Данные устройства</span></div></section>
 <section class="grid">
 <article class="card span3"><div class="cardhead"><h2>ВНУТРИ · ТЕМПЕРАТУРА</h2><span class="iconbox">⌂</span></div><div class="climate"><div><div class="metric" id="inTemp">—<span class="unit"> °C</span></div><div class="sub" id="sensorState">Ожидание датчика</div></div><svg class="ring" viewBox="0 0 72 72"><circle class="track" cx="36" cy="36" r="29" fill="none" stroke-width="5"/><circle class="value" id="tempArc" cx="36" cy="36" r="29" fill="none" stroke-width="5" stroke-dasharray="182" stroke-dashoffset="182"/><text x="36" y="39" text-anchor="middle" id="tempRing">—</text></svg></div><svg class="spark" viewBox="0 0 240 46" preserveAspectRatio="none"><path d="M0 34 C18 30 24 12 43 19 S70 39 88 25 S118 8 137 19 S164 38 184 22 S216 14 240 7"/></svg></article>
 <article class="card span3"><div class="cardhead"><h2>ВНУТРИ · ВЛАЖНОСТЬ</h2><span class="iconbox">◌</span></div><div class="metric" id="inHum">—<span class="unit"> %</span></div><div class="sub">DHT22 · относительная влажность</div><div class="bar"><i id="humBar"></i></div><div class="sub" id="humHint">Комфортный диапазон 40–60%</div></article>
@@ -1787,7 +1883,7 @@ body:before{background-size:40px 40px;opacity:.72}.shell{max-width:1440px;paddin
 <article class="card span6"><div class="cardhead"><h2>РЕСУРСЫ ESP32</h2><span class="tag">HARDWARE</span></div><div class="twocol"><div class="mini"><small>Свободная память</small><b id="heap">—</b><div class="bar"><i id="heapBar"></i></div></div><div class="mini"><small>Крупнейший блок</small><b id="largest">—</b></div><div class="mini"><small>Минимум heap</small><b id="minHeap">—</b></div><div class="mini"><small>Температура чипа</small><b id="chipTemp">—</b></div><div class="mini"><small>Частота CPU</small><b id="cpu">—</b></div><div class="mini"><small>PSRAM</small><b id="psram">—</b></div></div></article>
 <article class="card span6"><div class="cardhead"><h2>ДИСПЛЕЙ И ПРОИЗВОДИТЕЛЬНОСТЬ</h2><span class="tag">TFT / RUNTIME</span></div><div class="twocol"><div class="mini"><small>Частота кадров</small><b id="fps">—</b></div><div class="mini"><small>Последний draw</small><b id="draw">—</b></div><div class="mini"><small>Среднее время draw</small><b id="drawAvg">—</b></div><div class="mini"><small>Максимум draw</small><b id="drawMax">—</b></div><div class="mini"><small>Время работы</small><b id="uptime">—</b></div><div class="mini"><small>Модель контроллера</small><b id="chip">—</b></div></div></article>
 <article class="card span12"><div class="cardhead"><h2>СИСТЕМНАЯ ИНФОРМАЦИЯ</h2><span class="tag" id="sysStatus">LIVE</span></div><div class="weathergrid"><div class="weatheritem"><small>Профиль платы</small><b id="board">—</b></div><div class="weatheritem"><small>Ядра</small><b id="cores">—</b></div><div class="weatheritem"><small>Flash</small><b id="flash">—</b></div><div class="weatheritem"><small>ESP-IDF</small><b id="sdk">—</b></div><div class="weatheritem"><small>Arduino Core</small><b id="core">—</b></div><div class="weatheritem"><small>Размер прошивки</small><b id="sketch">—</b></div></div></article>
-</section><footer class="footer"><span>GOODWIN SMART HUB · TELEMETRY</span><span>Автообновление · 5 секунд</span></footer></main>
+</section><footer class="footer"><span>GOODWIN NEXUS · SYSTEM ATLAS</span><span>Автообновление · 5 секунд</span></footer></main>
 <script>
 const $=id=>document.getElementById(id),fmt=(v,n=1)=>v==null||!Number.isFinite(Number(v))?'—':Number(v).toFixed(n),kb=v=>v==null?'—':(Number(v)/1024).toFixed(1)+' KB',put=(id,v)=>$(id).textContent=v;
 function setBar(id,p){$(id).style.width=Math.max(0,Math.min(100,p))+'%'}
@@ -4125,17 +4221,20 @@ void updateHubClock() {
 }
 
 // ---------- TFT visual primitives (LovyanGFX / ST7735S) ----------
-static constexpr uint16_t HUB_BG       = 0x0862; // deep blue-black
-static constexpr uint16_t HUB_PANEL    = 0x10A4;
-static constexpr uint16_t HUB_PANEL2   = 0x1928;
-static constexpr uint16_t HUB_LINE     = 0x31AE;
-static constexpr uint16_t HUB_WHITE    = 0xFFFF;
-static constexpr uint16_t HUB_MUTED    = 0x9CF3;
-static constexpr uint16_t HUB_CYAN     = 0x5DDF;
-static constexpr uint16_t HUB_GREEN    = 0x5F76;
-static constexpr uint16_t HUB_YELLOW   = 0xFEA0;
-static constexpr uint16_t HUB_ORANGE   = 0xFC20;
-static constexpr uint16_t HUB_RED      = 0xF986;
+// GOODWIN NEXUS palette: mineral ink, warm porcelain, signal-lime and soft mint.
+static constexpr uint16_t HUB_BG       = 0x0861;
+static constexpr uint16_t HUB_PANEL    = 0x10E3;
+static constexpr uint16_t HUB_PANEL2   = 0x1926;
+static constexpr uint16_t HUB_LINE     = 0x2A27;
+static constexpr uint16_t HUB_WHITE    = 0xF7BD;
+static constexpr uint16_t HUB_MUTED    = 0x94D3;
+static constexpr uint16_t HUB_CYAN     = 0xD7EE;
+static constexpr uint16_t HUB_GREEN    = 0x7F18;
+static constexpr uint16_t HUB_YELLOW   = 0xF6EC;
+static constexpr uint16_t HUB_ORANGE   = 0xFD8D;
+static constexpr uint16_t HUB_RED      = 0xFBAF;
+static constexpr uint16_t HUB_MINT     = 0x7F18;
+static constexpr uint16_t HUB_VIOLET   = 0xB53F;
 static void drawValueBox(int16_t x, int16_t y, int16_t w, int16_t h, uint16_t bg, uint16_t fg, uint8_t textSize, const char *value);
 
 void hubCard(int16_t x, int16_t y, int16_t w, int16_t h, uint16_t fill, uint16_t edge=HUB_LINE) {
@@ -4715,6 +4814,313 @@ static void drawExtendedLayout(int16_t w, int16_t h) {
   drawExtendedLayoutValues();
 }
 
+
+static void drawNexusLayout() {
+  const int16_t w = hubTFT.width(), h = hubTFT.height();
+  if (w < 80 || h < 80) return;
+  const bool landscape = w > h;
+  const uint8_t id = hubLayoutId;
+  uint16_t accent = HUB_CYAN;
+  if (id == 11) accent = HUB_YELLOW;
+  else if (id == 12) accent = HUB_GREEN;
+  else if (id == 13) accent = HUB_VIOLET;
+  else if (id == 29 || id == 30 || id == 31 || id == 33) accent = HUB_WHITE;
+  else if (id == 6 || id == 18 || id == 21 || id == 32) accent = HUB_MINT;
+
+  const bool clockPage = (id == 1 || id == 29 || id == 34 || id == 35);
+  const bool analogPage = (id == 34);
+  const bool weatherPage = (id == 2 || id == 6 || id == 18 || id == 32 || id == 33);
+  const bool climatePage = (id == 3 || id == 19);
+  const bool lightPage = (id == 5);
+  const bool systemPage = (id == 22 || (id >= 36 && id <= 39) || id == 41);
+  const bool wifiPage = (id == 23);
+  const bool matterPage = (id == 24);
+  const bool mqttPage = (id == 25);
+  const bool terminalPage = (id == 9 || id == 31);
+  const bool orbitPage = (id == 8);
+  const bool lightClimatePage = (id == 20);
+  const bool lightWeatherPage = (id == 21);
+  const bool compactPage = (id == 14 || id == 15);
+  const bool largeDigitsPage = (id == 16 || id == 17);
+  const bool verticalPage = (id >= 26 && id <= 28);
+  const bool emptyPage = (id == 40);
+
+  hubTFT.fillScreen(HUB_BG);
+  hubTFT.setTextWrap(false);
+  hubTFT.drawFastVLine(5, 8, h - 16, HUB_LINE);
+  hubTFT.fillCircle(5, 10, 2, accent);
+  hubTFT.setTextSize(1);
+  hubTFT.setTextColor(HUB_MUTED);
+  hubTFT.setCursor(12, 8); hubTFT.print("GOODWIN");
+  hubTFT.setTextColor(accent);
+  hubTFT.setCursor(w - 43, 8); hubTFT.print(WiFi.status() == WL_CONNECTED ? "ONLINE" : "LOCAL");
+  hubTFT.drawFastHLine(12, 21, w - 24, HUB_LINE);
+
+  char value[24];
+  char secondary[24];
+  const int16_t left = 13;
+  const int16_t contentW = w - 26;
+  const int16_t footerY = h - 14;
+  const uint16_t panel = HUB_PANEL;
+  const uint16_t panel2 = HUB_PANEL2;
+
+  if (clockPage) {
+    hubTFT.setTextColor(HUB_MUTED); hubTFT.setTextSize(1);
+    hubTFT.setCursor(left, 31); hubTFT.print("LOCAL TIME / YEKATERINBURG");
+    if (analogPage) {
+      const int16_t cy = landscape ? 66 : 83;
+      const int16_t radius = landscape ? 34 : 43;
+      hubClockFace(w / 2, cy, radius);
+      hubTFT.setTextColor(HUB_WHITE); hubTFT.setTextSize(2);
+      hubTFT.setCursor((w - 60) / 2, landscape ? 104 : 132); hubTFT.print(timeText);
+    } else {
+      hubTFT.setTextColor(HUB_WHITE); hubTFT.setTextSize(3);
+      const int16_t tw = (int16_t)strlen(timeText.c_str()) * 18;
+      hubTFT.setCursor(max((int16_t)left, (int16_t)((w - tw) / 2)), landscape ? 48 : 65);
+      hubTFT.print(timeText);
+    }
+    hubTFT.setTextColor(accent); hubTFT.setTextSize(1);
+    hubTFT.setCursor((w - 60) / 2, landscape ? 81 : 103); hubTFT.print(dateText.substring(0, 10));
+    hubTFT.drawFastHLine(left, h - 34, contentW, HUB_LINE);
+    hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(left, h - 25); hubTFT.print("AMBIENT DISPLAY");
+  } else if (emptyPage) {
+    hubTFT.drawFastHLine(left, h / 2, contentW, HUB_LINE);
+    hubTFT.drawCircle(w / 2, h / 2 - 15, 11, HUB_LINE);
+    hubTFT.fillCircle(w / 2, h / 2 - 15, 3, accent);
+    hubTFT.setTextColor(HUB_MUTED); hubTFT.setTextSize(1);
+    hubTFT.setCursor((w - 66) / 2, h / 2 + 5); hubTFT.print("AMBIENT / IDLE");
+  } else if (wifiPage) {
+    hubTFT.setTextColor(HUB_MUTED); hubTFT.setTextSize(1);
+    hubTFT.setCursor(left, 31); hubTFT.print("NETWORK / WI-FI");
+    if (WiFi.status() == WL_CONNECTED) snprintf(value, sizeof(value), "%d dBm", WiFi.RSSI());
+    else strlcpy(value, "OFFLINE", sizeof(value));
+    hubTFT.setTextColor(HUB_WHITE); hubTFT.setTextSize(3); hubTFT.setCursor(left, 51); hubTFT.print(value);
+    hubTFT.setTextColor(accent); hubTFT.setTextSize(1); hubTFT.setCursor(left, 83); hubTFT.print("SIGNAL STRENGTH");
+    hubTFT.drawRoundRect(left, 99, contentW, 8, 4, HUB_LINE);
+    if (WiFi.status() == WL_CONNECTED) {
+      const int16_t fillW = (int16_t)(contentW - 4) * constrain((WiFi.RSSI() + 100) * 2, 0, 100) / 100;
+      if (fillW > 0) hubTFT.fillRoundRect(left + 2, 101, fillW, 4, 2, accent);
+    }
+    hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(left, 119); hubTFT.print("LOCAL ADDRESS");
+    hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(left, 133);
+    if (WiFi.status() == WL_CONNECTED) hubTFT.print(WiFi.localIP().toString()); else hubTFT.print("Not connected");
+  } else if (matterPage || mqttPage) {
+    hubTFT.setTextColor(HUB_MUTED); hubTFT.setTextSize(1);
+    hubTFT.setCursor(left, 31); hubTFT.print(matterPage ? "INTEGRATION / MATTER" : "INTEGRATION / MQTT");
+    const bool active = matterPage ? matterStarted : mqttConnectedSnapshot;
+    hubTFT.setTextColor(active ? accent : HUB_MUTED); hubTFT.setTextSize(3);
+    hubTFT.setCursor(left, 55); hubTFT.print(active ? "ACTIVE" : "OFF");
+    hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_MUTED);
+    hubTFT.setCursor(left, 93); hubTFT.print(matterPage ? "FABRIC / COMMISSIONING" : "BROKER / SESSION");
+    hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(left, 109);
+    if (matterPage) hubTFT.print(matterIsCommissioned() ? "COMMISSIONED" : "NOT COMMISSIONED");
+    else hubTFT.print(mqttConnectedSnapshot ? "CONNECTED" : "DISCONNECTED");
+    hubTFT.drawFastHLine(left, 128, contentW, HUB_LINE);
+    hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(left, 136); hubTFT.print("OPTIONAL SERVICE");
+  } else if (terminalPage) {
+    hubTFT.setTextColor(HUB_MINT); hubTFT.setTextSize(1);
+    hubTFT.setCursor(left, 31); hubTFT.print("GW / SYSTEM CONSOLE");
+    const char *labels[] = {"ROOM TEMP", "ROOM RH", "OUT TEMP", "WIFI RSSI"};
+    const int16_t ys[] = {52, 74, 96, 118};
+    for (uint8_t i = 0; i < 4; ++i) {
+      hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(left, ys[i]); hubTFT.print("> "); hubTFT.print(labels[i]);
+    }
+    hubTFT.setTextColor(HUB_WHITE);
+    hubTFT.setCursor(w - 56, 52); if (sensorValid) { hubTFT.print(indoorTempC, 1); hubTFT.print("C"); } else hubTFT.print("--.-");
+    hubTFT.setCursor(w - 42, 74); if (sensorValid) { hubTFT.print(indoorHumidity, 0); hubTFT.print("%"); } else hubTFT.print("--");
+    hubTFT.setCursor(w - 56, 96); if (weatherValid) { hubTFT.print(outdoorTempC, 1); hubTFT.print("C"); } else hubTFT.print("--.-");
+    hubTFT.setCursor(w - 56, 118); if (WiFi.status() == WL_CONNECTED) { hubTFT.print(WiFi.RSSI()); hubTFT.print("dB"); } else hubTFT.print("OFF");
+  } else if (orbitPage) {
+    hubTFT.setTextColor(HUB_MUTED); hubTFT.setTextSize(1); hubTFT.setCursor(left, 31); hubTFT.print("ORBIT / ROOM CLIMATE");
+    const int16_t cx = landscape ? w / 3 : w / 2, cy = landscape ? 70 : 83, radius = landscape ? 34 : 43;
+    hubTFT.drawCircle(cx, cy, radius, HUB_LINE); hubTFT.drawCircle(cx, cy, radius - 4, accent);
+    hubTFT.fillCircle(cx, cy, 2, accent);
+    hubTFT.setTextColor(HUB_WHITE); hubTFT.setTextSize(2);
+    hubTFT.setCursor(cx - 28, cy - 8); if (sensorValid) { hubTFT.print(indoorTempC, 1); } else hubTFT.print("--.-");
+    hubTFT.setTextColor(HUB_MINT); hubTFT.setTextSize(1); hubTFT.setCursor(cx - 13, cy + 12);
+    if (sensorValid) { hubTFT.print(indoorHumidity, 0); hubTFT.print("%"); } else hubTFT.print("--%");
+    if (landscape) {
+      hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(88, 52); hubTFT.print("OUTSIDE");
+      hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(88, 68); if (weatherValid) { hubTFT.print(outdoorTempC, 1); hubTFT.print("C"); } else hubTFT.print("--.-");
+    }
+  } else if (weatherPage) {
+    hubTFT.setTextColor(HUB_MUTED); hubTFT.setTextSize(1);
+    hubTFT.setCursor(left, 31); hubTFT.print("OUTDOOR / LIVE CONDITIONS");
+    if (weatherValid && !isnan(outdoorTempC)) snprintf(value, sizeof(value), "%.1f", outdoorTempC);
+    else strlcpy(value, "--.-", sizeof(value));
+    hubTFT.setTextColor(HUB_WHITE); hubTFT.setTextSize(3);
+    hubTFT.setCursor(left, landscape ? 47 : 54); hubTFT.print(value);
+    hubTFT.setTextSize(2); hubTFT.setTextColor(accent); hubTFT.print(" C");
+    if (weatherValid && !isnan(outdoorWindSpeedKmh)) snprintf(secondary, sizeof(secondary), "WIND %.0f KM/H", outdoorWindSpeedKmh);
+    else strlcpy(secondary, "WEATHER UNAVAILABLE", sizeof(secondary));
+    hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_MUTED);
+    hubTFT.setCursor(left, landscape ? 76 : 88); hubTFT.print(secondary);
+    if (!landscape) {
+      hubTFT.drawRoundRect(left, 108, contentW, 31, 7, HUB_LINE);
+      hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(left + 8, 114); hubTFT.print("HUMIDITY");
+      hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(left + 8, 127);
+      if (weatherValid && !isnan(outdoorHumidity)) { hubTFT.print(outdoorHumidity, 0); hubTFT.print("%"); } else hubTFT.print("--");
+      hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(w / 2 + 5, 114); hubTFT.print("PRESSURE");
+      hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(w / 2 + 5, 127);
+      if (weatherValid && !isnan(outdoorPressureHpa)) hubTFT.print(outdoorPressureHpa, 0); else hubTFT.print("--");
+    } else {
+      hubTFT.drawRoundRect(w / 2, 35, w / 2 - 12, 65, 7, HUB_LINE);
+      hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(w / 2 + 8, 45); hubTFT.print("HUMIDITY");
+      hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(w / 2 + 8, 59);
+      if (weatherValid && !isnan(outdoorHumidity)) { hubTFT.print(outdoorHumidity, 0); hubTFT.print("%"); } else hubTFT.print("--");
+      hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(w / 2 + 8, 77); hubTFT.print("PRESSURE");
+      hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(w / 2 + 8, 89);
+      if (weatherValid && !isnan(outdoorPressureHpa)) hubTFT.print(outdoorPressureHpa, 0); else hubTFT.print("--");
+    }
+  } else if (lightClimatePage) {
+    hubTFT.setTextColor(HUB_MUTED); hubTFT.setTextSize(1);
+    hubTFT.setCursor(left, 31); hubTFT.print("LIGHT + CLIMATE");
+    hubTFT.setTextColor(ledState ? accent : HUB_MUTED); hubTFT.setTextSize(2);
+    hubTFT.setCursor(left, 49); hubTFT.print(ledState ? "LIGHT ON" : "LIGHT OFF");
+    hubTFT.setTextColor(HUB_WHITE); hubTFT.setTextSize(3); hubTFT.setCursor(left, 79);
+    if (sensorValid) { hubTFT.print(indoorTempC, 1); } else hubTFT.print("--.-");
+    hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_MINT); hubTFT.print(" C");
+    hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(left, 118); hubTFT.print("ROOM HUMIDITY");
+    hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(left, 132);
+    if (sensorValid) { hubTFT.print(indoorHumidity, 0); hubTFT.print("%"); } else hubTFT.print("--%");
+  } else if (compactPage) {
+    hubTFT.setTextColor(HUB_MUTED); hubTFT.setTextSize(1); hubTFT.setCursor(left, 31); hubTFT.print("QUICK VIEW / HOME");
+    hubTFT.setTextColor(HUB_WHITE); hubTFT.setTextSize(2); hubTFT.setCursor(left, 48); hubTFT.print(timeText);
+    hubTFT.drawRoundRect(left, 77, contentW, 27, 6, HUB_LINE);
+    hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(left + 7, 83); hubTFT.print("ROOM");
+    hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(left + 7, 94); if (sensorValid) { hubTFT.print(indoorTempC, 1); hubTFT.print("C"); } else hubTFT.print("--.-");
+    hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(w / 2 + 5, 83); hubTFT.print("OUTSIDE");
+    hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(w / 2 + 5, 94); if (weatherValid) { hubTFT.print(outdoorTempC, 1); hubTFT.print("C"); } else hubTFT.print("--.-");
+    hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(left, 119); hubTFT.print("HUMIDITY");
+    hubTFT.setTextColor(HUB_MINT); hubTFT.setCursor(left + 58, 119); if (sensorValid) { hubTFT.print(indoorHumidity, 0); hubTFT.print("%"); } else hubTFT.print("--%");
+  } else if (largeDigitsPage) {
+    hubTFT.setTextColor(HUB_MUTED); hubTFT.setTextSize(1); hubTFT.setCursor(left, 31); hubTFT.print(id == 16 ? "TEMPERATURE / LARGE" : "CLOCK / LARGE");
+    hubTFT.setTextColor(HUB_WHITE); hubTFT.setTextSize(3);
+    if (id == 16) { hubTFT.setCursor(left, 66); if (sensorValid) { hubTFT.print(indoorTempC, 1); } else hubTFT.print("--.-"); hubTFT.setTextColor(accent); hubTFT.print("C"); }
+    else { const int16_t tw = (int16_t)strlen(timeText.c_str()) * 18; hubTFT.setCursor(max((int16_t)left, (int16_t)((w - tw) / 2)), 66); hubTFT.print(timeText); }
+    hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(left, 112); hubTFT.print(dateText);
+  } else if (verticalPage) {
+    hubTFT.setTextColor(HUB_MUTED); hubTFT.setTextSize(1); hubTFT.setCursor(left, 31); hubTFT.print(id == 26 ? "VERTICAL / CLIMATE" : id == 27 ? "VERTICAL / WEATHER" : "VERTICAL / STATUS");
+    const char *a = id == 26 ? "ROOM" : id == 27 ? "OUTSIDE" : "WIFI";
+    hubTFT.setTextColor(accent); hubTFT.setCursor(left, 49); hubTFT.print(a);
+    hubTFT.setTextColor(HUB_WHITE); hubTFT.setTextSize(3); hubTFT.setCursor(left, 65);
+    if (id == 26 && sensorValid) hubTFT.print(indoorTempC, 1);
+    else if (id == 27 && weatherValid) hubTFT.print(outdoorTempC, 1);
+    else if (id == 28 && WiFi.status() == WL_CONNECTED) hubTFT.print(WiFi.RSSI());
+    else hubTFT.print("--");
+    hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(left, 105);
+    if (id == 26) { hubTFT.print("HUMIDITY "); if (sensorValid) hubTFT.print(indoorHumidity, 0); else hubTFT.print("--"); hubTFT.print("%"); }
+    else if (id == 27) { hubTFT.print("WIND "); if (weatherValid) hubTFT.print(outdoorWindSpeedKmh, 0); else hubTFT.print("--"); hubTFT.print(" KM/H"); }
+    else { if (WiFi.status() == WL_CONNECTED) hubTFT.print(WiFi.localIP().toString()); else hubTFT.print("NO CONNECTION"); }
+  } else if (lightWeatherPage) {
+    hubTFT.setTextColor(HUB_MUTED); hubTFT.setTextSize(1); hubTFT.setCursor(left, 31); hubTFT.print("LIGHT + WEATHER");
+    hubTFT.setTextColor(ledState ? accent : HUB_MUTED); hubTFT.setTextSize(2); hubTFT.setCursor(left, 49); hubTFT.print(ledState ? "LIGHT ON" : "LIGHT OFF");
+    hubTFT.setTextColor(HUB_WHITE); hubTFT.setTextSize(3); hubTFT.setCursor(left, 81);
+    if (weatherValid) { hubTFT.print(outdoorTempC, 1); } else hubTFT.print("--.-");
+    hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_MINT); hubTFT.print(" C");
+    hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(left, 119); hubTFT.print("WIND");
+    hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(left + 38, 119); if (weatherValid) { hubTFT.print(outdoorWindSpeedKmh, 0); hubTFT.print(" KM/H"); } else hubTFT.print("--");
+  } else if (climatePage) {
+    hubTFT.setTextColor(HUB_MUTED); hubTFT.setTextSize(1);
+    hubTFT.setCursor(left, 31); hubTFT.print("INDOOR / CLIMATE");
+    if (sensorValid) snprintf(value, sizeof(value), "%.1f", indoorTempC); else strlcpy(value, "--.-", sizeof(value));
+    hubTFT.setTextColor(HUB_WHITE); hubTFT.setTextSize(3); hubTFT.setCursor(left, landscape ? 48 : 57); hubTFT.print(value);
+    hubTFT.setTextSize(2); hubTFT.setTextColor(accent); hubTFT.print(" C");
+    if (!landscape) {
+      hubTFT.drawRoundRect(left, 103, contentW, 36, 7, HUB_LINE);
+      hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(left + 8, 110); hubTFT.print("RELATIVE HUMIDITY");
+      hubTFT.setTextSize(2); hubTFT.setTextColor(HUB_MINT); hubTFT.setCursor(left + 8, 123);
+      if (sensorValid) { hubTFT.print(indoorHumidity, 0); hubTFT.print("%"); } else hubTFT.print("--%");
+    } else {
+      hubTFT.drawRoundRect(w / 2, 36, w / 2 - 12, 62, 7, HUB_LINE);
+      hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(w / 2 + 8, 47); hubTFT.print("HUMIDITY");
+      hubTFT.setTextSize(2); hubTFT.setTextColor(HUB_MINT); hubTFT.setCursor(w / 2 + 8, 64);
+      if (sensorValid) { hubTFT.print(indoorHumidity, 0); hubTFT.print("%"); } else hubTFT.print("--%");
+    }
+  } else if (lightPage) {
+    hubTFT.setTextColor(HUB_MUTED); hubTFT.setTextSize(1);
+    hubTFT.setCursor(left, 31); hubTFT.print("LIGHT / AMBIENCE");
+    hubTFT.setTextColor(ledState ? accent : HUB_MUTED); hubTFT.setTextSize(3);
+    hubTFT.setCursor(left, landscape ? 48 : 56); hubTFT.print(ledState ? "ON" : "OFF");
+    hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_MUTED);
+    hubTFT.setCursor(left, landscape ? 78 : 88); hubTFT.print("OUTPUT LEVEL");
+    hubTFT.drawRoundRect(left, landscape ? 91 : 105, contentW, 9, 4, HUB_LINE);
+    const uint8_t level = ledState ? getSmoothedBrightness() : 0;
+    const int16_t barW = (int16_t)((contentW - 4) * level / 100);
+    if (barW > 0) hubTFT.fillRoundRect(left + 2, (landscape ? 93 : 107), barW, 5, 2, accent);
+    hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(left, landscape ? 109 : 123);
+    hubTFT.print(level); hubTFT.print("%");
+  } else if (systemPage) {
+    hubTFT.setTextColor(HUB_MUTED); hubTFT.setTextSize(1);
+    hubTFT.setCursor(left, 31); hubTFT.print("SYSTEM / TELEMETRY");
+    const uint32_t freeHeap = ESP.getFreeHeap();
+    const uint32_t largest = ESP.getMaxAllocHeap();
+    snprintf(value, sizeof(value), "%u KB", (unsigned)(freeHeap / 1024));
+    hubTFT.setTextColor(HUB_WHITE); hubTFT.setTextSize(3); hubTFT.setCursor(left, 49); hubTFT.print(value);
+    hubTFT.setTextSize(1); hubTFT.setTextColor(accent); hubTFT.setCursor(left, 78); hubTFT.print("FREE HEAP");
+    const int16_t metricsY = landscape ? 82 : 94;
+    const int16_t metricsH = landscape ? 29 : 42;
+    hubTFT.drawRoundRect(left, metricsY, contentW, metricsH, 7, HUB_LINE);
+    hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(left + 8, metricsY + 6); hubTFT.print("LARGEST");
+    snprintf(value, sizeof(value), "%u KB", (unsigned)(largest / 1024));
+    hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(left + 8, metricsY + (landscape ? 18 : 23)); hubTFT.print(value);
+    hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(w / 2 + 4, metricsY + 6); hubTFT.print("WI-FI");
+    hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(w / 2 + 4, metricsY + (landscape ? 18 : 23));
+    if (WiFi.status() == WL_CONNECTED) { hubTFT.print(WiFi.RSSI()); hubTFT.print(" dBm"); } else hubTFT.print("OFFLINE");
+  } else {
+    // The primary NEXUS composition: one dominant indoor reading, one outdoor
+    // counterpoint, then quiet utility metrics. This remains legible at 128x160.
+    hubTFT.setTextColor(HUB_MUTED); hubTFT.setTextSize(1);
+    hubTFT.setCursor(left, 31); hubTFT.print("HOME ATMOSPHERE");
+    if (sensorValid) snprintf(value, sizeof(value), "%.1f", indoorTempC); else strlcpy(value, "--.-", sizeof(value));
+    hubTFT.setTextColor(HUB_WHITE); hubTFT.setTextSize(3); hubTFT.setCursor(left, landscape ? 42 : 48); hubTFT.print(value);
+    hubTFT.setTextSize(2); hubTFT.setTextColor(accent); hubTFT.print(" C");
+    hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(left, landscape ? 72 : 80); hubTFT.print("INDOOR TEMPERATURE");
+    if (!landscape) {
+      hubTFT.drawRoundRect(left, 99, contentW, 40, 7, HUB_LINE);
+      hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(left + 8, 106); hubTFT.print("OUTSIDE");
+      hubTFT.setTextColor(HUB_WHITE); hubTFT.setTextSize(2); hubTFT.setCursor(left + 8, 120);
+      if (weatherValid) { hubTFT.print(outdoorTempC, 1); hubTFT.print("C"); } else hubTFT.print("--.-C");
+      hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(w / 2 + 5, 106); hubTFT.print("ROOM RH");
+      hubTFT.setTextColor(HUB_MINT); hubTFT.setCursor(w / 2 + 5, 124);
+      if (sensorValid) { hubTFT.print(indoorHumidity, 0); hubTFT.print("%"); } else hubTFT.print("--%");
+    } else {
+      hubTFT.drawRoundRect(w / 2, 34, w / 2 - 12, 64, 7, HUB_LINE);
+      hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(w / 2 + 8, 44); hubTFT.print("OUTSIDE");
+      hubTFT.setTextColor(HUB_WHITE); hubTFT.setTextSize(2); hubTFT.setCursor(w / 2 + 8, 59);
+      if (weatherValid) { hubTFT.print(outdoorTempC, 1); hubTFT.print("C"); } else hubTFT.print("--.-C");
+      hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(w / 2 + 8, 80); hubTFT.print("ROOM RH");
+      hubTFT.setTextColor(HUB_MINT); hubTFT.setCursor(w / 2 + 8, 90);
+      if (sensorValid) { hubTFT.print(indoorHumidity, 0); hubTFT.print("%"); } else hubTFT.print("--%");
+    }
+  }
+
+  hubTFT.drawFastHLine(left, footerY - 5, contentW, HUB_LINE);
+  const char *layoutLabel = "ATMOSPHERE";
+  if (clockPage) layoutLabel = analogPage ? "ANALOG CLOCK" : "CLOCK";
+  else if (weatherPage) layoutLabel = "WEATHER";
+  else if (climatePage) layoutLabel = "CLIMATE";
+  else if (lightPage) layoutLabel = "LIGHT";
+  else if (lightClimatePage) layoutLabel = "LIGHT + CLIMATE";
+  else if (lightWeatherPage) layoutLabel = "LIGHT + WEATHER";
+  else if (wifiPage) layoutLabel = "WI-FI";
+  else if (matterPage) layoutLabel = "MATTER";
+  else if (mqttPage) layoutLabel = "MQTT";
+  else if (terminalPage) layoutLabel = "TERMINAL";
+  else if (orbitPage) layoutLabel = "ORBIT";
+  else if (systemPage) layoutLabel = "SYSTEM";
+  else if (compactPage) layoutLabel = "QUICK VIEW";
+  else if (largeDigitsPage) layoutLabel = "LARGE DISPLAY";
+  else if (verticalPage) layoutLabel = "VERTICAL";
+  else if (emptyPage) layoutLabel = "AMBIENT / IDLE";
+  else if (id >= 10 && id <= 13) layoutLabel = "NEXUS THEME";
+  else if (id == 30) layoutLabel = "HIGH CONTRAST";
+  hubTFT.setTextSize(1); hubTFT.setTextColor(accent);
+  hubTFT.setCursor(left, footerY); hubTFT.print(layoutLabel);
+  hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(w - 26, footerY); hubTFT.print("GW");
+}
+
+
 void drawSmartHub() {
   // Structural changes use one atomic RGB332 scene. The raw SPI benchmark is direct.
   if (hubLayoutId == 7) {
@@ -4744,6 +5150,11 @@ void drawSmartHub() {
     }
     hubRenderTarget = &hubDisplay;
     hubDisplay.fillScreen(0x0000);
+    return;
+  }
+  if (hubLayoutId != 7) {
+    drawNexusLayout();
+    pushChangedTftFrame();
     return;
   }
   static bool firstFrameLogged = false;
@@ -4992,20 +5403,20 @@ void drawSmartHub() {
 
 // Main layout renderer: all drawing primitives target the shared scene sprite.
 void pushChangedTftFrame() {
-  // Present one complete scene atomically, then return its 20 KB RGB332 buffer
-  // to the heap. The panel GRAM keeps the image; live values use small patch writes.
-  if (hubRenderTarget == hubSaverCanvas && hubSaverCanvas &&
-      hubSaverCanvasW == hubDisplay.width() && hubSaverCanvasH == hubDisplay.height()) {
+  // Keep the 20 KB RGB332 scene buffer allocated for the device lifetime.
+  // Releasing/reallocating it after every redraw fragments the ESP32 heap and
+  // eventually forces a direct-render fallback that visibly flashes.
+  if (hubSaverCanvas && hubSaverCanvasW == hubDisplay.width() &&
+      hubSaverCanvasH == hubDisplay.height() && hubSaverCanvas->getBuffer()) {
     hubDisplay.waitDMA();
     hubSaverCanvas->pushSprite(0, 0);
     hubDisplay.waitDMA();
-    delete hubSaverCanvas;
-    hubSaverCanvas = nullptr;
-    hubSaverCanvasW = hubSaverCanvasH = 0;
+    // Scene construction uses the retained canvas; live-value patches use
+    // the reusable 114x26 RGB565 sprite and go directly to panel GRAM.
     hubRenderTarget = &hubDisplay;
-    hubLogResourceSnapshot("tft-framebuffer-released");
   } else {
     hubDisplay.waitDMA();
+    hubRenderTarget = &hubDisplay;
   }
 }
 
@@ -5141,11 +5552,11 @@ static void drawLayoutSensorPartial() {
     snprintf(value, sizeof(value), sensorValid ? "%.1fC" : "--.-C", sensorValid ? indoorTempC : 0.0f);
     if (landscape) {
       drawValueBox(10, 65, 66, 20, HUB_PANEL, HUB_WHITE, 2, value);
-      snprintf(value, sizeof(value), sensorValid ? "RH %.0f%%" : "RH --%", sensorValid ? indoorHumidity : 0.0f);
+      snprintf(value, sizeof(value), sensorValid ? "RH %.0f%%" : "RH --%%", sensorValid ? indoorHumidity : 0.0f);
       drawValueBox(10, 82, 62, 10, HUB_PANEL, HUB_CYAN, 1, value);
     } else {
       drawValueBox(10, 64, 64, 18, HUB_PANEL, HUB_WHITE, 2, value);
-      snprintf(value, sizeof(value), sensorValid ? "RH %.0f%%" : "RH --%", sensorValid ? indoorHumidity : 0.0f);
+      snprintf(value, sizeof(value), sensorValid ? "RH %.0f%%" : "RH --%%", sensorValid ? indoorHumidity : 0.0f);
       drawValueBox(80, 68, 40, 12, HUB_PANEL, HUB_CYAN, 1, value);
       hubProgress(10, 87, 108, 4,
                   sensorValid ? (uint8_t)constrain((int)indoorHumidity, 0, 100) : 0, HUB_CYAN);
@@ -5313,6 +5724,8 @@ void hubMarkActivity() {
 
 static void hubInvalidateValueCache();
 
+static uint16_t hubSaverAccentColor();
+
 static void initHubScreenSaver() {
   const int16_t w = hubDisplay.width();
   const int16_t h = hubDisplay.height();
@@ -5374,7 +5787,7 @@ static void initHubScreenSaver() {
       "VORTEX TUNNEL", "RAIN ON GLASS", "PIXEL FIRE", "ORBITAL CLOCK"
     };
     hubDisplay.setTextSize(1);
-    hubDisplay.setTextColor(HUB_CYAN, HUB_BG);
+    hubDisplay.setTextColor(hubSaverAccentColor(), HUB_BG);
     hubDisplay.setCursor(7, 7);
     hubDisplay.print(SAVER_TITLES[hubSaverId < HUB_SAVER_COUNT ? hubSaverId : 0]);
     hubDisplay.drawFastHLine(7, 19, w - 14, HUB_LINE);
@@ -5463,6 +5876,25 @@ static void initHubScreenSaver() {
   memset(saverFireHeat, 0, sizeof(saverFireHeat));
 }
 
+static uint16_t hubSaverAccentColor() {
+  switch (hubSaverId) {
+    case 10: return HUB_MINT;       // Aurora
+    case 11: return HUB_VIOLET;     // DNA
+    case 12: return HUB_VIOLET;     // Nebula
+    case 13: return 0x07E0;         // Matrix green
+    case 16: return HUB_MINT;       // Radar
+    case 21: return 0xE71C;         // Starfield neutral white
+    case 22: return 0x7D7C;         // Windows 95 Mystify blue
+    case 23: return 0xFFFF;         // Starfield white
+    case 24: return 0x07FF;         // Windows 95 Pipes cyan
+    case 25: return 0xFFE0;         // Windows 95 Maze yellow
+    case 26: return HUB_CYAN;       // Neon Rift
+    case 30: return 0x5DDF;         // Rain on glass
+    case 31: return HUB_ORANGE;     // Pixel fire
+    default: return HUB_CYAN;
+  }
+}
+
 static void drawSaverCanvasBackdrop(lgfx::LGFX_Sprite &cv, int16_t w, int16_t h) {
   // Distinct scene palettes: cinematic Matrix/Windows starfield are near-black;
   // the premium GoodWin family keeps its restrained midnight-blue atmosphere.
@@ -5473,12 +5905,12 @@ static void drawSaverCanvasBackdrop(lgfx::LGFX_Sprite &cv, int16_t w, int16_t h)
     }
     return;
   }
-  // RGB332 quantizes dark gradients heavily; increase luminance separation.
-  cv.fillGradientRect(0, 0, w, h, 0x294F, 0x0841);
-  cv.drawFastHLine(8, 3, w - 16, 0x3A8F);
-  cv.drawFastHLine(8, h - 4, w - 16, 0x294F);
-  cv.drawPixel(8, 8, 0x5B4F);
-  cv.drawPixel(w - 9, 8, 0x5B4F);
+  // NEXUS ambient field: a quiet mineral-green atmosphere with precise edge accents.
+  cv.fillGradientRect(0, 0, w, h, 0x18C6, 0x0841);
+  cv.drawFastHLine(8, 3, w - 16, 0x4D4A);
+  cv.drawFastHLine(8, h - 4, w - 16, 0x2947);
+  cv.drawPixel(8, 8, 0xD7EE);
+  cv.drawPixel(w - 9, 8, 0x7F18);
 }
 
 static void drawHubScreenSaverFrame() {
@@ -6256,7 +6688,7 @@ static void drawHubScreenSaverFrame() {
       cv.fillRect(0, 0, w, 23, HUB_BG);
       cv.fillRect(0, h - 21, w, 21, HUB_BG);
       cv.setTextSize(1);
-      cv.setTextColor(HUB_CYAN, HUB_BG);
+      cv.setTextColor(hubSaverAccentColor(), HUB_BG);
       cv.setCursor(7, 7);
       cv.print(SAVER_TITLES[hubSaverId < HUB_SAVER_COUNT ? hubSaverId : 0]);
       cv.drawFastHLine(7, 19, w - 14, HUB_LINE);
@@ -6295,6 +6727,76 @@ static void drawHubScreenSaverFrame() {
     diagTotalUs = 0;
     diagMaxUs = 0;
   }
+}
+
+static bool drawNexusLivePartials() {
+  const bool landscape = hubDisplay.width() > hubDisplay.height();
+  const int16_t w = hubDisplay.width();
+  char value[24], secondary[24];
+  const uint8_t id = hubLayoutId;
+
+  // Main ambient screen: only the changing numbers are transferred.
+  if (id == 0) {
+    if (hubSensorDirty) {
+      snprintf(value, sizeof(value), sensorValid ? "%.1f" : "--.-", sensorValid ? indoorTempC : 0.0f);
+      drawValueBox(13, 48, 72, 26, HUB_BG, HUB_WHITE, 3, value);
+      snprintf(value, sizeof(value), sensorValid ? "%.0f%%" : "--%%", sensorValid ? indoorHumidity : 0.0f);
+      drawValueBox(w / 2 + 5, 124, 44, 12, HUB_BG, HUB_MINT, 1, value);
+    }
+    if (hubWeatherDirty) {
+      snprintf(value, sizeof(value), weatherValid ? "%.1fC" : "--.-C", weatherValid ? outdoorTempC : 0.0f);
+      drawValueBox(21, 120, 55, 16, HUB_BG, HUB_WHITE, 2, value);
+    }
+    return true;
+  }
+
+  // The clock family can update without repainting the dial or background.
+  if ((id == 1 || id == 29 || id == 35) && hubClockDirty) {
+    if (!landscape) {
+      drawValueBox((w - 90) / 2, 65, 90, 26, HUB_BG, HUB_WHITE, 3, timeText.c_str());
+      drawValueBox((w - 60) / 2, 103, 60, 10, HUB_BG, HUB_CYAN, 1, dateText.c_str());
+    } else {
+      drawValueBox((w - 90) / 2, 48, 90, 26, HUB_BG, HUB_WHITE, 3, timeText.c_str());
+      drawValueBox((w - 60) / 2, 81, 60, 10, HUB_BG, HUB_CYAN, 1, dateText.c_str());
+    }
+    return true;
+  }
+
+  // Weather pages keep their atmospheric composition; only readings are patched.
+  if (id == 2 || id == 6 || id == 18 || id == 32 || id == 33) {
+    if (hubWeatherDirty) {
+      snprintf(value, sizeof(value), weatherValid ? "%.1f" : "--.-", weatherValid ? outdoorTempC : 0.0f);
+      drawValueBox(13, landscape ? 47 : 54, 80, 26, HUB_BG, HUB_WHITE, 3, value);
+      if (weatherValid && !isnan(outdoorWindSpeedKmh)) snprintf(secondary, sizeof(secondary), "WIND %.0f KM/H", outdoorWindSpeedKmh);
+      else strlcpy(secondary, "WEATHER UNAVAILABLE", sizeof(secondary));
+      drawValueBox(13, landscape ? 76 : 88, 108, 12, HUB_BG, HUB_MUTED, 1, secondary);
+      if (!landscape) {
+        snprintf(value, sizeof(value), weatherValid && !isnan(outdoorHumidity) ? "%.0f%%" : "--%%", weatherValid ? outdoorHumidity : 0.0f);
+        drawValueBox(21, 127, 40, 10, HUB_BG, HUB_WHITE, 1, value);
+        snprintf(value, sizeof(value), weatherValid && !isnan(outdoorPressureHpa) ? "%.0f" : "--", weatherValid ? outdoorPressureHpa : 0.0f);
+        drawValueBox(w / 2 + 5, 127, 45, 10, HUB_BG, HUB_WHITE, 1, value);
+      } else {
+        snprintf(value, sizeof(value), weatherValid && !isnan(outdoorHumidity) ? "%.0f%%" : "--%%", weatherValid ? outdoorHumidity : 0.0f);
+        drawValueBox(w / 2 + 8, 59, 48, 12, HUB_BG, HUB_WHITE, 1, value);
+        snprintf(value, sizeof(value), weatherValid && !isnan(outdoorPressureHpa) ? "%.0f" : "--", weatherValid ? outdoorPressureHpa : 0.0f);
+        drawValueBox(w / 2 + 8, 89, 48, 12, HUB_BG, HUB_WHITE, 1, value);
+      }
+    }
+    return true;
+  }
+
+  // Indoor climate pages use two independent atomic value patches.
+  if (id == 3 || id == 19) {
+    if (hubSensorDirty) {
+      snprintf(value, sizeof(value), sensorValid ? "%.1f" : "--.-", sensorValid ? indoorTempC : 0.0f);
+      drawValueBox(13, landscape ? 48 : 57, 82, 26, HUB_BG, HUB_WHITE, 3, value);
+      snprintf(value, sizeof(value), sensorValid ? "%.0f%%" : "--%%", sensorValid ? indoorHumidity : 0.0f);
+      drawValueBox(landscape ? (w / 2 + 8) : 21, landscape ? 64 : 123,
+                   landscape ? 48 : 48, 12, HUB_BG, HUB_MINT, 2, value);
+    }
+    return true;
+  }
+  return false;
 }
 
 void updateSmartHub() {
@@ -6407,12 +6909,8 @@ void updateSmartHub() {
   // The default Atmosphere layout uses small atomic value patches. A full
   // off-screen scene is reserved for structural changes and layout transitions.
   const bool hasLiveChanges = hubClockDirty || hubSensorDirty || hubWeatherDirty || hubLightDirty;
-  if (hasLiveChanges && !hubDisplayDirty && hubLayoutId == 0 &&
-      !hubSaverActive && hubDisplayEnabled) {
-    if (hubClockDirty) drawDashboardClockPartial();
-    if (hubSensorDirty) drawLayoutSensorPartial();
-    if (hubWeatherDirty) drawLayoutWeatherPartial();
-    if (hubLightDirty) drawLayoutLightPartial();
+  if (hasLiveChanges && !hubDisplayDirty && !hubSaverActive && hubDisplayEnabled &&
+      hubRenderTarget == &hubDisplay && drawNexusLivePartials()) {
     hubClockDirty = false;
     hubSensorDirty = false;
     hubWeatherDirty = false;
