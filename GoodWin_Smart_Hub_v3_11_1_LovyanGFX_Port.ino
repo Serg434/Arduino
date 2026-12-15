@@ -292,7 +292,7 @@ uint32_t lastTftDrawAt = 0;
 uint8_t hubLayoutId = 0;
 uint8_t hubSaverId = 0;
 uint8_t hubOrientation = 0; // ST7735 rotation: 0..3 (portrait, landscape, inverted portrait, inverted landscape)
-static constexpr uint8_t HUB_SAVER_COUNT = 32;
+static constexpr uint8_t HUB_SAVER_COUNT = 36;
 static uint16_t hubSaverIdleSeconds = 60;
 static constexpr uint32_t HUB_SAVER_FRAME_MS = 40;
 static constexpr uint32_t HUB_SAVER_COMPLEX_FRAME_MS = 100;
@@ -403,7 +403,7 @@ portMUX_TYPE hubDataMux = portMUX_INITIALIZER_UNLOCKED;
 TaskHandle_t weatherTaskHandle = nullptr;
 static uint32_t weatherTaskNotBeforeAt = 0;
 static const char *HUB_LAYOUT_NAMES[] = {
-  "Dashboard", "Часы крупно", "Погода крупно", "Домашний климат", "Дом + улица", "Состояние света",
+  "NEXUS · Дом", "Часы крупно", "Погода крупно", "Домашний климат", "Дом + улица", "Состояние света",
   "Aurora — погода PRO", "Тест TFT · FPS", "Orbit — neon telemetry", "Terminal — monochrome", "Dark Tech", "Amber", "Glass UI", "Cyber",
   "Компактный 1", "Компактный 2", "Крупные цифры 1", "Крупные цифры 2", "Погода карточками", "Климат карточками",
   "Свет + климат", "Свет + погода", "Системный статус", "Wi-Fi статус", "Matter статус", "MQTT статус",
@@ -411,12 +411,13 @@ static const char *HUB_LAYOUT_NAMES[] = {
   "Погода тёмная", "Погода светлая", "Часы аналоговые", "Часы цифровые", "Инфо 1", "Инфо 2",
   "Инфо 3", "Инфо 4", "Пустой экран", "Тестовый"
 };
-static const char *HUB_SAVER_NAMES[32] = {
+static const char *HUB_SAVER_NAMES[36] = {
   "Нет", "Часы", "Плавающая точка", "Звёзды", "Дождь", "Снег", "Облака", "Температура",
   "Волна", "Пульс", "Северное сияние", "DNA · Double Helix", "Туманность", "Матрица",
   "Кометные следы", "Светлячки", "Радар", "Планетарные орбиты", "Эквалайзер", "Призматический тоннель",
   "Фрактальный цветок", "Звёздный разгон", "Mystify 95", "Starfield Simulation", "3D Pipes Classic", "3D Maze Classic",
-  "UE5 · Neon Rift", "Plasma Field", "Lava Lamp", "Vortex Tunnel", "Rain on Glass", "Pixel Fire"
+  "UE5 · Neon Rift", "Plasma Field", "Lava Lamp", "Vortex Tunnel", "Rain on Glass", "Pixel Fire",
+  "Aurora Flux", "Orbital Core", "Signal Radar", "Deep Field"
 };
 
 // ---------- Device identity (set before Matter.begin) ----------
@@ -4723,6 +4724,126 @@ static void drawExtendedLayout(int16_t w, int16_t h) {
   drawExtendedLayoutValues();
 }
 
+static void drawNexusDisplayScene(int16_t w, int16_t h, bool landscape) {
+  const uint16_t panelA = 0x10A4;
+  const uint16_t panelB = 0x0822;
+  const uint16_t line = 0x2949;
+  const bool online = WiFi.status() == WL_CONNECTED;
+  const uint16_t linkColor = online ? HUB_GREEN : HUB_RED;
+
+  hubTFT.fillGradientRect(0, 0, w, h, 0x10A5, 0x0000);
+  hubTFT.setTextSize(1);
+  hubTFT.setTextColor(HUB_CYAN);
+  hubTFT.setCursor(7, 5);
+  hubTFT.print("GOODWIN");
+  hubTFT.setTextColor(HUB_MUTED);
+  hubTFT.setCursor(54, 5);
+  hubTFT.print("/ NEXUS");
+  hubTFT.fillCircle(w - 12, 9, 3, linkColor);
+  hubTFT.drawFastHLine(7, 18, w - 14, line);
+
+  if (landscape) {
+    hubTFT.setTextSize(2);
+    hubTFT.setTextColor(HUB_WHITE);
+    hubTFT.setCursor(7, 23);
+    hubTFT.print(timeText);
+    hubTFT.setTextSize(1);
+    hubTFT.setTextColor(HUB_MUTED);
+    hubTFT.setCursor(w - 51, 29);
+    hubTFT.print(dateText.substring(0, 5));
+
+    hubTFT.drawRoundRect(5, 45, 73, 58, 7, HUB_CYAN);
+    hubTFT.fillRoundRect(6, 46, 71, 56, 6, panelA);
+    hubTFT.drawRoundRect(82, 45, 73, 58, 7, 0x7DFF);
+    hubTFT.fillRoundRect(83, 46, 71, 56, 6, panelB);
+
+    hubTFT.setTextSize(1);
+    hubTFT.setTextColor(HUB_MUTED);
+    hubTFT.setCursor(11, 52);
+    hubTFT.print("INDOOR / DHT22");
+    hubTFT.setTextSize(2);
+    hubTFT.setTextColor(sensorValid ? HUB_WHITE : HUB_MUTED);
+    hubTFT.setCursor(11, 68);
+    if (sensorValid) hubTFT.printf("%.1f", indoorTempC); else hubTFT.print("--.-");
+    hubTFT.setTextSize(1);
+    hubTFT.setTextColor(HUB_CYAN);
+    hubTFT.setCursor(12, 89);
+    if (sensorValid) hubTFT.printf("RH %.0f%%", indoorHumidity); else hubTFT.print("RH --%");
+
+    hubTFT.setTextColor(HUB_MUTED);
+    hubTFT.setCursor(89, 52);
+    hubTFT.print("OUTSIDE / WX");
+    hubTFT.setTextSize(2);
+    hubTFT.setTextColor(weatherValid ? HUB_WHITE : HUB_MUTED);
+    hubTFT.setCursor(89, 68);
+    if (weatherValid) hubTFT.printf("%.1f", outdoorTempC); else hubTFT.print("--.-");
+    hubTFT.setTextSize(1);
+    hubTFT.setTextColor(HUB_CYAN);
+    hubTFT.setCursor(89, 89);
+    if (weatherValid) hubTFT.printf("W %.0f km/h", outdoorWindSpeedKmh); else hubTFT.print("WAITING");
+
+    hubTFT.drawFastHLine(7, 111, w - 14, line);
+    hubTFT.setTextColor(linkColor);
+    hubTFT.setCursor(7, 117);
+    hubTFT.print(online ? "NETWORK ONLINE" : "NETWORK OFFLINE");
+    hubTFT.setTextColor(lightOn ? HUB_YELLOW : HUB_MUTED);
+    hubTFT.setCursor(w - 61, 117);
+    hubTFT.printf("LIGHT %u%%", lightOn ? brightnessPercent : 0);
+    return;
+  }
+
+  hubTFT.setTextSize(2);
+  hubTFT.setTextColor(HUB_WHITE);
+  hubTFT.setCursor(7, 24);
+  hubTFT.print(timeText);
+  hubTFT.setTextSize(1);
+  hubTFT.setTextColor(HUB_MUTED);
+  hubTFT.setCursor(82, 30);
+  hubTFT.print(dateText.substring(0, 5));
+
+  hubTFT.drawRoundRect(5, 46, 118, 55, 8, HUB_CYAN);
+  hubTFT.fillRoundRect(6, 47, 116, 53, 7, panelA);
+  hubTFT.setTextSize(1);
+  hubTFT.setTextColor(HUB_MUTED);
+  hubTFT.setCursor(12, 53);
+  hubTFT.print("INDOOR / DHT22");
+  hubTFT.setTextSize(3);
+  hubTFT.setTextColor(sensorValid ? HUB_WHITE : HUB_MUTED);
+  hubTFT.setCursor(12, 66);
+  if (sensorValid) hubTFT.printf("%.1f", indoorTempC); else hubTFT.print("--.-");
+  hubTFT.setTextSize(1);
+  hubTFT.setTextColor(HUB_CYAN);
+  hubTFT.setCursor(87, 78);
+  if (sensorValid) hubTFT.printf("RH %.0f%%", indoorHumidity); else hubTFT.print("RH --%");
+  hubTFT.drawRoundRect(12, 91, 103, 4, 2, line);
+  hubTFT.fillRoundRect(13, 92, sensorValid ? (int16_t)(101.0f * constrain(indoorHumidity, 0.0f, 100.0f) / 100.0f) : 0, 2, 1, HUB_CYAN);
+
+  hubTFT.drawRoundRect(5, 107, 118, 34, 7, 0x7DFF);
+  hubTFT.fillRoundRect(6, 108, 116, 32, 6, panelB);
+  hubWeatherIcon(17, 116, 1);
+  hubTFT.setTextSize(1);
+  hubTFT.setTextColor(HUB_MUTED);
+  hubTFT.setCursor(34, 112);
+  hubTFT.print("OUTSIDE");
+  hubTFT.setTextSize(2);
+  hubTFT.setTextColor(weatherValid ? HUB_WHITE : HUB_MUTED);
+  hubTFT.setCursor(34, 123);
+  if (weatherValid) hubTFT.printf("%.1fC", outdoorTempC); else hubTFT.print("--.-C");
+  hubTFT.setTextSize(1);
+  hubTFT.setTextColor(HUB_CYAN);
+  hubTFT.setCursor(85, 127);
+  if (weatherValid) hubTFT.printf("W%.0f", outdoorWindSpeedKmh); else hubTFT.print("WAIT");
+
+  hubTFT.drawFastHLine(7, 147, w - 14, line);
+  hubTFT.setTextSize(1);
+  hubTFT.setTextColor(linkColor);
+  hubTFT.setCursor(7, 151);
+  hubTFT.print(online ? "WIFI OK" : "WIFI OFF");
+  hubTFT.setTextColor(lightOn ? HUB_YELLOW : HUB_MUTED);
+  hubTFT.setCursor(79, 151);
+  hubTFT.print(lightOn ? "LIGHT ON" : "LIGHT OFF");
+}
+
 void drawSmartHub() {
   // Every normal layout is rendered into the shared RGB565 scene before SPI output.
   if (hubLayoutId == 7) hubRenderTarget = &hubDisplay; // Raw SPI benchmark remains direct by design.
@@ -4931,43 +5052,9 @@ void drawSmartHub() {
     return;
   }
 
-  // New GoodWin dashboard: time hero, live indoor/outdoor cards, precipitation and lamp.
-  hubHeader(w,"HOME");
-  if (landscape) {
-    hubTFT.setTextSize(2); hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(7,23); hubTFT.print(timeText);
-    hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(91,29); hubTFT.print(dateText.substring(0,5));
-    hubCard(5,45,73,49,HUB_PANEL,HUB_CYAN); hubCard(82,45,73,49,HUB_PANEL2,0x7DFF);
-    hubThermoMini(10,51,tempColor); hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(29,53); hubTFT.print("INDOOR");
-    hubTFT.setTextSize((sensorValid && (indoorTempC < -9.9f || indoorTempC >= 100.0f)) ? 1 : 2);
-    hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(12,69); if(sensorValid) hubTFT.printf("%.1fC",indoorTempC); else hubTFT.print("--.-C");
-    hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_CYAN); hubTFT.setCursor(12,84); if(sensorValid) hubTFT.printf("RH %.0f%%",indoorHumidity); else hubTFT.print("RH --%");
-    hubWeatherIcon(98,56,1); hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(119,53); hubTFT.print("OUT");
-    hubTFT.setTextSize((weatherValid && outdoorTempC < -9.9f) ? 1 : 2); hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(88,69);
-    if(weatherValid) hubTFT.printf("%.1fC",outdoorTempC); else hubTFT.print("--.-C");
-    hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_CYAN); hubTFT.setCursor(88,84); if(weatherValid) hubTFT.printf("W %.0fkm/h",outdoorWindSpeedKmh); else hubTFT.print("W --");
-    hubCard(5,100,150,23,HUB_PANEL,HUB_CYAN); hubDropIcon(16,110,1,HUB_CYAN); hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(28,108); hubTFT.print("RAIN");
-    hubTFT.setCursor(58,108); if(weatherValid && outdoorPrecipProbability >= 0) hubTFT.printf("%d%%",outdoorPrecipProbability); else hubTFT.print("--");
-    hubTFT.drawFastVLine(94,104,15,HUB_LINE); hubTFT.fillCircle(103,111,3,lightOn?HUB_YELLOW:HUB_MUTED);
-    hubTFT.setCursor(111,108); hubTFT.print(lightOn?"ON":"OFF"); hubTFT.setTextColor(HUB_YELLOW); hubTFT.setCursor(133,108); hubTFT.printf("%u%%",brightnessPercent);
-  } else {
-    hubTFT.setTextSize(2); hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(7,23); hubTFT.print(timeText);
-    hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(82,30); hubTFT.print(dateText.substring(0,5));
-    hubCard(5,45,57,49,HUB_PANEL,HUB_CYAN); hubCard(66,45,57,49,HUB_PANEL2,0x7DFF);
-    hubThermoMini(9,51,tempColor); hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(27,53); hubTFT.print("HOME");
-    hubTFT.setTextSize((sensorValid && indoorTempC < -9.9f) ? 1 : 2); hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(10,68);
-    if(sensorValid) hubTFT.printf("%.1f",indoorTempC); else hubTFT.print("--.-");
-    hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_CYAN); hubTFT.setCursor(10,84); if(sensorValid) hubTFT.printf("RH %.0f%%",indoorHumidity); else hubTFT.print("RH --%");
-    hubWeatherIcon(84,59,1); hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(103,53); hubTFT.print("OUT");
-    hubTFT.setTextSize((weatherValid && outdoorTempC < -9.9f) ? 1 : 2); hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(71,68);
-    if(weatherValid) hubTFT.printf("%.1f",outdoorTempC); else hubTFT.print("--.-");
-    hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_CYAN); hubTFT.setCursor(71,84); if(weatherValid) hubTFT.printf("W %.0f",outdoorWindSpeedKmh); else hubTFT.print("W --");
-    hubCard(5,99,118,25,HUB_PANEL,HUB_CYAN); hubDropIcon(15,109,1,HUB_CYAN); hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(27,107); hubTFT.print("RAIN");
-    hubTFT.setCursor(59,107); if(weatherValid && outdoorPrecipProbability >= 0) hubTFT.printf("%d%%",outdoorPrecipProbability); else hubTFT.print("--");
-    hubCard(5,129,118,24,HUB_PANEL2,HUB_YELLOW); hubTFT.fillCircle(16,141,4,lightOn?HUB_YELLOW:HUB_MUTED);
-    hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(27,137); hubTFT.print(lightOn?"LIGHT ON":"LIGHT OFF");
-    hubTFT.setTextColor(HUB_YELLOW); hubTFT.setCursor(88,137); hubTFT.printf("%u%%",brightnessPercent);
-  }
-  pushChangedTftFrame();
+    // NEXUS: a purpose-built compact control surface for the 128x160 TFT.
+  drawNexusDisplayScene(w, h, landscape);
+
 }
 
 // Main layout renderer: all drawing primitives target the shared scene sprite.
@@ -5268,7 +5355,7 @@ static void initHubScreenSaver() {
   const int16_t h = hubDisplay.height();
   // Matrix, Star Warp, the four Windows 95 classics and Neon Rift are immersive
   // full-screen scenes. Other savers keep the branded chrome and compact canvas.
-  hubSaverCanvasFullScreen = (hubSaverId == 13 || hubSaverId == 21 || (hubSaverId >= 22 && hubSaverId <= 26));
+  hubSaverCanvasFullScreen = (hubSaverId == 13 || hubSaverId == 21 || (hubSaverId >= 22 && hubSaverId <= 26) || (hubSaverId >= 32 && hubSaverId <= 35));
   // Keep one persistent full-screen RGB332 allocation for dashboard and savers.
   // Stable geometry prevents heap churn and direct-render fallback on transitions.
   const int16_t bandHeight = h;
@@ -5315,13 +5402,13 @@ static void initHubScreenSaver() {
   hubDisplay.fillScreen(HUB_BG);
 
   if (!hubSaverCanvasFullScreen) {
-    static const char *SAVER_TITLES[32] = {
+    static const char *SAVER_TITLES[36] = {
       "", "CLOCK", "ORBIT DOT", "STARS", "RAIN", "SNOW", "CLOUDS", "INDOOR CLIMATE",
       "WAVE", "PULSE", "AURORA", "DNA / DOUBLE HELIX", "NEBULA DRIFT", "MATRIX RAIN",
       "COMET TRAILS", "FIREFLIES", "RADAR SWEEP", "PLANETARY ORBIT", "EQUALIZER",
       "PRISM TUNNEL", "FRACTAL BLOOM", "STAR WARP", "MYSTIFY / WINDOWS 95", "STARFIELD SIMULATION",
       "3D PIPES CLASSIC", "3D MAZE CLASSIC", "UE5 / NEON RIFT", "PLASMA FIELD", "LAVA LAMP",
-      "VORTEX TUNNEL", "RAIN ON GLASS", "PIXEL FIRE"
+      "VORTEX TUNNEL", "RAIN ON GLASS", "PIXEL FIRE", "AURORA FLUX", "ORBITAL CORE", "SIGNAL RADAR", "DEEP FIELD"
     };
     hubDisplay.setTextSize(1);
     hubDisplay.setTextColor(HUB_CYAN, HUB_BG);
@@ -5416,7 +5503,7 @@ static void initHubScreenSaver() {
 static void drawSaverCanvasBackdrop(lgfx::LGFX_Sprite &cv, int16_t w, int16_t h) {
   // Distinct scene palettes: cinematic Matrix/Windows starfield are near-black;
   // the premium GoodWin family keeps its restrained midnight-blue atmosphere.
-  if (hubSaverId == 13 || hubSaverId == 21 || (hubSaverId >= 22 && hubSaverId <= 25)) {
+  if (hubSaverId == 13 || hubSaverId == 21 || (hubSaverId >= 22 && hubSaverId <= 25) || (hubSaverId >= 32 && hubSaverId <= 35)) {
     cv.fillScreen(0x0000);
     if (hubSaverId == 13) {
       for (int16_t x = 5; x < w; x += 12) cv.drawFastVLine(x, 0, h, 0x0100);
@@ -6154,6 +6241,98 @@ static void drawHubScreenSaverFrame() {
       }
       break;
     }
+    case 32: { // Aurora Flux: layered aurora curtains with slow luminous drift.
+      for (int16_t x = 0; x < w - 1; x += 2) {
+        const float fx = (float)x;
+        const int16_t y1 = h / 2 - 15 + (int16_t)(sinf(fx * 0.045f + phase * 0.82f) * 23.0f);
+        const int16_t y2 = h / 2 - 15 + (int16_t)(sinf((fx + 2.0f) * 0.045f + phase * 0.82f) * 23.0f);
+        const int16_t y3 = h / 2 + 5 + (int16_t)(sinf(fx * 0.031f - phase * 0.61f) * 17.0f);
+        const int16_t y4 = h / 2 + 5 + (int16_t)(sinf((fx + 2.0f) * 0.031f - phase * 0.61f) * 17.0f);
+        const int16_t y5 = h / 2 - 28 + (int16_t)(sinf(fx * 0.067f + phase * 0.47f) * 12.0f);
+        const int16_t y6 = h / 2 - 28 + (int16_t)(sinf((fx + 2.0f) * 0.067f + phase * 0.47f) * 12.0f);
+        cv.drawWideLine(x, y1, x + 2, y2, 2.0f, HUB_CYAN);
+        cv.drawWideLine(x, y3, x + 2, y4, 2.0f, HUB_GREEN);
+        cv.drawLine(x, y5, x + 2, y6, 0x7DFF);
+      }
+      for (uint8_t i = 0; i < 18; ++i) {
+        const uint8_t sx = saverStarX[i], sy = saverStarY[i];
+        if ((i & 3) == (uint8_t)((now / 180U) & 3U)) cv.fillCircle(sx, sy, 1, HUB_WHITE);
+        else cv.drawPixel(sx, sy, (i & 1) ? HUB_CYAN : 0x7DFF);
+      }
+      break;
+    }
+
+    case 33: { // Orbital Core: four tilted orbital paths around a luminous core.
+      const int16_t cx = w / 2, cy = h / 2;
+      for (uint8_t ring = 0; ring < 4; ++ring) {
+        const int16_t rx = 15 + ring * 9;
+        const int16_t ry = 8 + ring * 6;
+        const float a = phase * (0.28f + ring * 0.09f) + ring * 1.17f;
+        cv.drawEllipse(cx, cy, rx, ry, ring & 1 ? 0x3A0D : 0x2149);
+        const int16_t px = cx + (int16_t)(cosf(a) * rx);
+        const int16_t py = cy + (int16_t)(sinf(a) * ry);
+        const uint16_t c = ring == 0 ? HUB_WHITE : (ring & 1 ? 0xF81F : HUB_CYAN);
+        cv.fillSmoothCircle(px, py, ring == 0 ? 3 : 2, c);
+        cv.drawPixel(px - 1, py - 1, HUB_WHITE);
+      }
+      cv.drawCircle(cx, cy, 9, 0x7DFF);
+      cv.fillSmoothCircle(cx, cy, 5, 0x2D7F);
+      cv.fillSmoothCircle(cx - 1, cy - 1, 2, HUB_WHITE);
+      break;
+    }
+
+    case 34: { // Signal Radar: sweeping beam, range rings and persistent target echoes.
+      const int16_t cx = w / 2, cy = h / 2;
+      const float sweep = fmodf(phase * 52.0f, 360.0f);
+      cv.drawCircle(cx, cy, 16, 0x2149);
+      cv.drawCircle(cx, cy, 31, 0x2949);
+      cv.drawCircle(cx, cy, 46, 0x3A8F);
+      cv.drawFastHLine(cx - 48, cy, 96, 0x2149);
+      cv.drawFastVLine(cx, cy - 48, 96, 0x2149);
+      cv.drawArc(cx, cy, 45, 44, sweep - 58.0f, sweep, HUB_GREEN);
+      const float a = sweep * 0.0174532925f;
+      cv.drawLine(cx, cy, cx + (int16_t)(cosf(a) * 46.0f), cy + (int16_t)(sinf(a) * 46.0f), HUB_CYAN);
+      for (uint8_t i = 0; i < 7; ++i) {
+        const float ba = (i * 51.0f + 18.0f) * 0.0174532925f;
+        const float br = 11.0f + (i * 13U) % 34U;
+        const int16_t bx = cx + (int16_t)(cosf(ba) * br);
+        const int16_t by = cy + (int16_t)(sinf(ba) * br);
+        const float delta = fabsf(fmodf(sweep - (i * 51.0f + 18.0f) + 540.0f, 360.0f) - 180.0f);
+        if (delta < 35.0f) cv.fillSmoothCircle(bx, by, 3, HUB_GREEN);
+        else cv.fillCircle(bx, by, 1, 0x3A8F);
+      }
+      cv.fillCircle(cx, cy, 3, HUB_WHITE);
+      break;
+    }
+
+    case 35: { // Deep Field: 48 deterministic 3D star trails, projected into the panel.
+      const int16_t cx = w / 2, cy = h / 2;
+      for (uint8_t i = 0; i < 48; ++i) {
+        uint8_t z = saverWarpZ[i];
+        if (z <= 14) {
+          saverWarpX[i] = random(-70, 71);
+          saverWarpY[i] = random(-90, 91);
+          saverWarpZ[i] = 100;
+          saverWarpSpeed[i] = random(2, 6);
+          z = saverWarpZ[i];
+        }
+        const float nearScale = 24.0f / (float)z;
+        const float farScale = 24.0f / (float)(z + saverWarpSpeed[i]);
+        const int16_t x = cx + (int16_t)(saverWarpX[i] * nearScale);
+        const int16_t y = cy + (int16_t)(saverWarpY[i] * nearScale);
+        const int16_t px = cx + (int16_t)(saverWarpX[i] * farScale);
+        const int16_t py = cy + (int16_t)(saverWarpY[i] * farScale);
+        if (x >= 0 && x < w && y >= 0 && y < h) {
+          const uint16_t ink = z < 28 ? HUB_WHITE : (i & 1 ? HUB_CYAN : 0x7DFF);
+          cv.drawLine(px, py, x, y, ink);
+          cv.fillCircle(x, y, z < 25 ? 2 : 1, ink);
+        }
+        saverWarpZ[i] = z > saverWarpSpeed[i] ? z - saverWarpSpeed[i] : 100;
+      }
+      cv.fillCircle(cx, cy, 2, HUB_WHITE);
+      break;
+    }
+
     default:
       presentFrame = false;
       break;
@@ -6164,13 +6343,13 @@ static void drawHubScreenSaverFrame() {
       // Restore the full canvas clip, then compose the chrome INTO this frame.
       // A single DMA transfer now contains animation, header and footer together.
       cv.clearClipRect();
-      static const char *SAVER_TITLES[32] = {
+      static const char *SAVER_TITLES[36] = {
         "", "CLOCK", "ORBIT DOT", "STARS", "RAIN", "SNOW", "CLOUDS", "INDOOR CLIMATE",
         "WAVE", "PULSE", "AURORA", "DNA / DOUBLE HELIX", "NEBULA DRIFT", "MATRIX RAIN",
         "COMET TRAILS", "FIREFLIES", "RADAR SWEEP", "PLANETARY ORBIT", "EQUALIZER",
         "PRISM TUNNEL", "FRACTAL BLOOM", "STAR WARP", "MYSTIFY / WINDOWS 95", "STARFIELD SIMULATION",
         "3D PIPES CLASSIC", "3D MAZE CLASSIC", "UE5 / NEON RIFT", "PLASMA FIELD", "LAVA LAMP",
-        "VORTEX TUNNEL", "RAIN ON GLASS", "PIXEL FIRE"
+        "VORTEX TUNNEL", "RAIN ON GLASS", "PIXEL FIRE", "AURORA FLUX", "ORBITAL CORE", "SIGNAL RADAR", "DEEP FIELD"
       };
       cv.fillRect(0, 0, w, 23, HUB_BG);
       cv.fillRect(0, h - 21, w, 21, HUB_BG);
@@ -6309,7 +6488,8 @@ void updateSmartHub() {
     const uint32_t saverInterval = (hubSaverId == 1 || hubSaverId == 7) ? 1000UL :
       ((hubSaverId == 11 || hubSaverId == 12 || hubSaverId == 13 || hubSaverId == 20 ||
         hubSaverId == 22 || hubSaverId == 24 || hubSaverId == 25 || hubSaverId == 26 ||
-        hubSaverId == 27 || hubSaverId == 31) ? HUB_SAVER_COMPLEX_FRAME_MS : HUB_SAVER_FRAME_MS);
+        hubSaverId == 27 || hubSaverId == 31 || hubSaverId == 32 || hubSaverId == 33 ||
+        hubSaverId == 34) ? HUB_SAVER_COMPLEX_FRAME_MS : HUB_SAVER_FRAME_MS);
     if (now - hubSaverLastFrameAt >= saverInterval) {
       hubSaverLastFrameAt = now;
       drawHubScreenSaverFrame();
