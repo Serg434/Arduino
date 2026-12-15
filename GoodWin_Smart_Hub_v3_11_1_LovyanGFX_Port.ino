@@ -6652,9 +6652,11 @@ static void hubAISaveMemory(bool force = false) {
   if (isfinite(humidityMean) && (!isfinite(p.getFloat("hmean", NAN)) ||
       fabsf(p.getFloat("hmean", NAN) - humidityMean) > 0.0001f))
     ok = (p.putFloat("hmean", humidityMean) == 4) && ok;
-  if (fabsf(p.getFloat("tvar", NAN) - tempVariance) > 0.0001f)
+  const float storedTempVariance = p.getFloat("tvar", NAN);
+  const float storedHumidityVariance = p.getFloat("hvar", NAN);
+  if (!isfinite(storedTempVariance) || fabsf(storedTempVariance - tempVariance) > 0.0001f)
     ok = (p.putFloat("tvar", tempVariance) == 4) && ok;
-  if (fabsf(p.getFloat("hvar", NAN) - humidityVariance) > 0.0001f)
+  if (!isfinite(storedHumidityVariance) || fabsf(storedHumidityVariance - humidityVariance) > 0.0001f)
     ok = (p.putFloat("hvar", humidityVariance) == 4) && ok;
   for (uint8_t i = 0; i < 3; ++i) {
     char key[8];
