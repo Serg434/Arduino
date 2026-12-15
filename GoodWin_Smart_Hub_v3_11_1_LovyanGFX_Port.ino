@@ -379,6 +379,7 @@ static float hubAITempMean = NAN, hubAIHumidityMean = NAN;
 static float hubAITempVariance = 1.0f, hubAIHumidityVariance = 16.0f;
 static uint16_t hubAISensorSamples = 0;
 static uint32_t hubAILastPersistAt = 0;
+static uint32_t hubAILastPersistAttemptAt = 0;
 static constexpr uint32_t WEATHER_WTTR_COOLDOWN_MS = 10UL * 60UL * 1000UL;
 static constexpr uint32_t WEATHER_METNO_COOLDOWN_MS = 30UL * 60UL * 1000UL;
 static uint8_t hubTestFpsTarget = 20;
@@ -634,6 +635,11 @@ static bool pendingFactoryReset = false;
 static uint32_t restartAt = 0;
 static bool stateDirty = false;
 static uint32_t stateDirtyAt = 0;
+static uint32_t stateLastPersistAt = 0;
+static uint32_t stateLastPersistAttemptAt = 0;
+static uint32_t displayPrefsLastAttemptAt = 0;
+static constexpr uint32_t NVS_MIN_WRITE_INTERVAL_MS = 5000UL;
+static constexpr uint32_t NVS_RETRY_INTERVAL_MS = 10000UL;
 static uint32_t effectStartedAt = 0;
 static bool recoveryAPStarted = false;
 static uint32_t lastWifiRetryAt = 0;
@@ -905,17 +911,47 @@ void markStateDirty() {
 
 void saveStateIfNeeded(bool force = false) {
   if (!stateDirty) return;
-  if (!force && millis() - stateDirtyAt < 700) return;
+  const uint32_t now = millis();
+  if (!force && (uint32_t)(now - stateDirtyAt) < 700UL) return;
+  // Rate-limit flash commits during rapid UI/Matter changes. The final state
+  // is persisted after the user stops interacting, not once per slider tick.
+  if (!force && stateLastPersistAt &&
+      (uint32_t)(now - stateLastPersistAt) < NVS_MIN_WRITE_INTERVAL_MS) return;
+  if (!force && stateLastPersistAttemptAt &&
+      (uint32_t)(now - stateLastPersistAttemptAt) < NVS_RETRY_INTERVAL_MS) return;
+  stateLastPersistAttemptAt = now;
+
   if (!statePrefs.begin("ESPstate", false)) {
-    LOG_ERR("Cannot open state NVS namespace");
+    LOG_ERR("Cannot open state NVS namespace; retry in %lu ms", (unsigned long)NVS_RETRY_INTERVAL_MS);
+    stateDirtyAt = now;
     return;
   }
-  statePrefs.putBool("on", lightOn);
-  statePrefs.putUChar("effect", currentEffect);
-  statePrefs.putUChar("brightness", brightnessPercent);
-  statePrefs.putUShort("speed", effectSpeedPercent);
+
+  const bool desiredOn = lightOn;
+  const uint8_t desiredEffect = currentEffect;
+  const uint8_t desiredBrightness = brightnessPercent;
+  const uint16_t desiredSpeed = effectSpeedPercent;
+  bool ok = true;
+
+  if (statePrefs.getBool("on", !desiredOn) != desiredOn)
+    ok = (statePrefs.putBool("on", desiredOn) == 1) && ok;
+  if (statePrefs.getUChar("effect", 0xFF) != desiredEffect)
+    ok = (statePrefs.putUChar("effect", desiredEffect) == 1) && ok;
+  if (statePrefs.getUChar("brightness", 0xFF) != desiredBrightness)
+    ok = (statePrefs.putUChar("brightness", desiredBrightness) == 1) && ok;
+  if (statePrefs.getUShort("speed", 0xFFFF) != desiredSpeed)
+    ok = (statePrefs.putUShort("speed", desiredSpeed) == 2) && ok;
   statePrefs.end();
-  stateDirty = false;
+
+  if (ok) {
+    stateDirty = false;
+    stateLastPersistAt = now;
+  } else {
+    // Keep the dirty flag: a transient NVS error must never silently discard
+    // the latest user-selected state.
+    stateDirtyAt = now;
+    LOG_ERR("State NVS write incomplete; changes retained for retry");
+  }
 }
 
 // ============================================================
@@ -2577,17 +2613,44 @@ void publishMqttTelemetry() {
   pub("tft_fps", String(hubTestMeasuredFps));
   pub("tft_draw_us", String(hubTestDrawUsLast));
 }
-void persistHubConfigFromMqtt() {
-  if (statePrefs.begin("hubcfg", false)) {
-    statePrefs.putUChar("layout", hubLayoutId);
-    statePrefs.putUChar("saver", hubSaverId);
-    statePrefs.putUChar("orient", hubOrientation);
-    statePrefs.putBool("display", hubDisplayEnabled);
-    statePrefs.putBool("dispOn", displayMatterOn);
-    statePrefs.putUChar("dispBri", displayBrightnessPercent);
-    statePrefs.putUChar("testFps", hubTestFpsTarget);
-    statePrefs.end();
+static bool persistHubConfigSnapshot() {
+  // Snapshot volatile UI state briefly; never hold the spinlock during Flash I/O.
+  uint8_t layout, saver, orientation, displayBrightness, testFps;
+  uint16_t idleSeconds;
+  bool displayEnabled, displayOn;
+  portENTER_CRITICAL(&hubDataMux);
+  layout = hubLayoutId;
+  saver = hubSaverId;
+  orientation = hubOrientation;
+  idleSeconds = hubSaverIdleSeconds;
+  displayEnabled = hubDisplayEnabled;
+  displayOn = displayMatterOn;
+  displayBrightness = displayBrightnessPercent;
+  testFps = hubTestFpsTarget;
+  portEXIT_CRITICAL(&hubDataMux);
+  const uint8_t weatherSource = weatherSourceMode;
+
+  if (!statePrefs.begin("hubcfg", false)) {
+    LOG_ERR("Hub config NVS namespace unavailable; pending settings remain in RAM");
+    return false;
   }
+  bool ok = true;
+  if (statePrefs.getUChar("layout", 0xFF) != layout) ok = (statePrefs.putUChar("layout", layout) == 1) && ok;
+  if (statePrefs.getUChar("saver", 0xFF) != saver) ok = (statePrefs.putUChar("saver", saver) == 1) && ok;
+  if (statePrefs.getUShort("idleSec", 0xFFFF) != idleSeconds) ok = (statePrefs.putUShort("idleSec", idleSeconds) == 2) && ok;
+  if (statePrefs.getUChar("orient", 0xFF) != orientation) ok = (statePrefs.putUChar("orient", orientation) == 1) && ok;
+  if (statePrefs.getBool("display", !displayEnabled) != displayEnabled) ok = (statePrefs.putBool("display", displayEnabled) == 1) && ok;
+  if (statePrefs.getBool("dispOn", !displayOn) != displayOn) ok = (statePrefs.putBool("dispOn", displayOn) == 1) && ok;
+  if (statePrefs.getUChar("dispBri", 0xFF) != displayBrightness) ok = (statePrefs.putUChar("dispBri", displayBrightness) == 1) && ok;
+  if (statePrefs.getUChar("testFps", 0xFF) != testFps) ok = (statePrefs.putUChar("testFps", testFps) == 1) && ok;
+  if (statePrefs.getUChar("wxsrc", 0xFF) != weatherSource) ok = (statePrefs.putUChar("wxsrc", weatherSource) == 1) && ok;
+  statePrefs.end();
+  if (!ok) LOG_ERR("Hub config NVS write incomplete; runtime settings retained for retry");
+  return ok;
+}
+
+void persistHubConfigFromMqtt() {
+  (void)persistHubConfigSnapshot();
 }
 
 void applyMqttDisplayState(bool enabled) {
@@ -2720,21 +2783,37 @@ void applyMqttCommand(const String &topicName, const String &body) {
 }
 
 void loadMqttConfig() {
-  if (mqttConfigMutex) xSemaphoreTake(mqttConfigMutex, portMAX_DELAY);
+  // NVS access may wait on flash operations. Never hold the application mutex
+  // while touching flash: the MQTT worker must remain able to snapshot config.
   Preferences prefs;
-  prefs.begin("mqttcfg", true);
-  mqttEnabled = prefs.getBool("enabled", false);
-  mqttHost = prefs.getString("host", "");
-  mqttPort = prefs.getUShort("port", MQTT_DEFAULT_PORT);
-  mqttUser = prefs.getString("user", "");
-  mqttPassword = prefs.getString("pass", "");
-  mqttRoot = prefs.getString("root", MQTT_DEFAULT_ROOT);
+  if (!prefs.begin("mqttcfg", true)) {
+    LOG_ERR("MQTT config: cannot open NVS namespace; keeping current runtime config");
+    return;
+  }
+
+  bool enabled = prefs.getBool("enabled", false);
+  String host = prefs.getString("host", "");
+  uint16_t port = prefs.getUShort("port", MQTT_DEFAULT_PORT);
+  String user = prefs.getString("user", "");
+  String password = prefs.getString("pass", "");
+  String root = prefs.getString("root", MQTT_DEFAULT_ROOT);
   prefs.end();
-  if (mqttPort == 0) mqttPort = MQTT_DEFAULT_PORT;
-  mqttRoot.trim();
-  while (mqttRoot.startsWith("/")) mqttRoot.remove(0, 1);
-  while (mqttRoot.endsWith("/")) mqttRoot.remove(mqttRoot.length() - 1);
-  if (mqttRoot.isEmpty()) mqttRoot = MQTT_DEFAULT_ROOT;
+
+  if (port == 0) port = MQTT_DEFAULT_PORT;
+  host.trim();
+  user.trim();
+  root.trim();
+  while (root.startsWith("/")) root.remove(0, 1);
+  while (root.endsWith("/")) root.remove(root.length() - 1);
+  if (root.isEmpty()) root = MQTT_DEFAULT_ROOT;
+
+  if (mqttConfigMutex) xSemaphoreTake(mqttConfigMutex, portMAX_DELAY);
+  mqttEnabled = enabled;
+  mqttHost = host;
+  mqttPort = port;
+  mqttUser = user;
+  mqttPassword = password;
+  mqttRoot = root;
   if (mqttConfigMutex) xSemaphoreGive(mqttConfigMutex);
 }
 
@@ -2903,15 +2982,35 @@ void handleMqttSave() {
   if (root.indexOf(' ') >= 0 || root.indexOf('#') >= 0 || root.indexOf('+') >= 0) {
     server.send(400, "text/plain", "Invalid MQTT root topic"); return;
   }
-  if(mqttConfigMutex)xSemaphoreTake(mqttConfigMutex,portMAX_DELAY);
+  // This route persists configuration, but must not hold mqttConfigMutex
+  // across NVS/flash operations. The worker snapshots runtime values separately.
   Preferences prefs;
-  prefs.begin("mqttcfg",false);
-  String password=prefs.getString("pass","");
-  if(server.hasArg("clear_password")&&server.arg("clear_password")=="1")password="";
-  else if(server.hasArg("password")&&!server.arg("password").isEmpty())password=server.arg("password");
-  prefs.putBool("enabled",enabled);prefs.putString("host",host);prefs.putUShort("port",(uint16_t)port);
-  prefs.putString("user",user);prefs.putString("pass",password);prefs.putString("root",root);prefs.end();
-  if(mqttConfigMutex)xSemaphoreGive(mqttConfigMutex);
+  if (!prefs.begin("mqttcfg", false)) {
+    server.send(503, "application/json", "{\"ok\":false,\"error\":\"nvs_unavailable\"}");
+    LOG_ERR("MQTT settings save failed: cannot open NVS namespace");
+    return;
+  }
+  String password = prefs.getString("pass", "");
+  if (server.hasArg("clear_password") && server.arg("clear_password") == "1") password = "";
+  else {
+    String suppliedPassword = server.arg("password");
+    if (!suppliedPassword.isEmpty()) password = suppliedPassword;
+  }
+
+  bool saved = true;
+  saved = (prefs.putBool("enabled", enabled) > 0) && saved;
+  saved = (prefs.putString("host", host) > 0) && saved;
+  saved = (prefs.putUShort("port", (uint16_t)port) > 0) && saved;
+  saved = (prefs.putString("user", user) > 0) && saved;
+  saved = (prefs.putString("pass", password) > 0) && saved;
+  saved = (prefs.putString("root", root) > 0) && saved;
+  prefs.end();
+
+  if (!saved) {
+    server.send(500, "application/json", "{\"ok\":false,\"error\":\"nvs_write_failed\"}");
+    LOG_ERR("MQTT settings save failed: one or more NVS writes failed");
+    return;
+  }
   mqttReconfigureRequested = true;
   setMqttStatus(enabled ? "Настройки сохранены · подключение…" : "MQTT выключен");
   server.send(200, "application/json", "{\"ok\":true}");
@@ -2931,21 +3030,33 @@ void handleScanStart(){
 }
 
 void handleScanResults() {
-  const int16_t count = WiFi.scanComplete();
-  if (count == WIFI_SCAN_RUNNING) {
+  const int16_t scanCount = WiFi.scanComplete();
+  if (scanCount == WIFI_SCAN_RUNNING) {
     server.send(200, "application/json", "{\"scanning\":true}");
     return;
   }
-  if (count == WIFI_SCAN_FAILED) {
+  if (scanCount == WIFI_SCAN_FAILED) {
     server.send(200, "application/json", "{\"scanning\":false,\"networks\":[]}");
     return;
   }
-  String json = "{\"scanning\":false,\"networks\":[";
-  for (int i = 0; i < count; ++i) {
+
+  // Bound response construction on the 520 KB WROOM: a crowded 2.4 GHz
+  // environment can return dozens of APs, but the UI only needs a shortlist.
+  static constexpr int16_t MAX_WIFI_RESULTS = 16;
+  const int16_t resultCount = min(scanCount, MAX_WIFI_RESULTS);
+  String json;
+  json.reserve(2200);
+  json = "{\"scanning\":false,\"truncated\":";
+  json += (scanCount > MAX_WIFI_RESULTS) ? "true" : "false";
+  json += ",\"networks\":[";
+  for (int16_t i = 0; i < resultCount; ++i) {
     if (i) json += ',';
-    json += "{\"ssid\":\"" + jsonEscape(WiFi.SSID(i)) + "\",\"rssi\":" + String(WiFi.RSSI(i));
+    const String ssid = WiFi.SSID(i);
+    json += "{\"ssid\":\"" + jsonEscape(ssid) + "\",\"rssi\":" + String(WiFi.RSSI(i));
     json += ",\"channel\":" + String(WiFi.channel(i));
-    json += ",\"secure\":" + String(WiFi.encryptionType(i) == WIFI_AUTH_OPEN ? "false" : "true") + "}";
+    json += ",\"secure\":";
+    json += (WiFi.encryptionType(i) == WIFI_AUTH_OPEN) ? "false" : "true";
+    json += "}";
   }
   json += "]}";
   server.send(200, "application/json; charset=utf-8", json);
@@ -6492,25 +6603,34 @@ static void hubAILoadMemory() {
 static void hubAISaveMemory(bool force = false) {
   const uint32_t now = millis();
   if (!force && (uint32_t)(now - hubAILastPersistAt) < 10UL * 60UL * 1000UL) return;
+  // A failed write must be retried, but not on every sensor sample.
+  if (!force && hubAILastPersistAttemptAt &&
+      (uint32_t)(now - hubAILastPersistAttemptAt) < NVS_RETRY_INTERVAL_MS) return;
+  hubAILastPersistAttemptAt = now;
   Preferences p;
-  if (!p.begin("hubai", false)) return;
-  p.putUInt("events", hubAIEvents);
-  p.putUInt("anoms", hubAIAnomalyCount);
-  p.putUShort("samples", hubAISensorSamples);
-  if (!isnan(hubAITempMean)) p.putFloat("tmean", hubAITempMean);
-  if (!isnan(hubAIHumidityMean)) p.putFloat("hmean", hubAIHumidityMean);
-  p.putFloat("tvar", hubAITempVariance);
-  p.putFloat("hvar", hubAIHumidityVariance);
+  if (!p.begin("hubai", false)) {
+    LOG_ERR("LOCAL AI NVS namespace unavailable; learning remains in RAM");
+    return;
+  }
+  bool ok = true;
+  ok = (p.putUInt("events", hubAIEvents) == 4) && ok;
+  ok = (p.putUInt("anoms", hubAIAnomalyCount) == 4) && ok;
+  ok = (p.putUShort("samples", hubAISensorSamples) == 2) && ok;
+  if (isfinite(hubAITempMean)) ok = (p.putFloat("tmean", hubAITempMean) == 4) && ok;
+  if (isfinite(hubAIHumidityMean)) ok = (p.putFloat("hmean", hubAIHumidityMean) == 4) && ok;
+  ok = (p.putFloat("tvar", hubAITempVariance) == 4) && ok;
+  ok = (p.putFloat("hvar", hubAIHumidityVariance) == 4) && ok;
   for (uint8_t i = 0; i < 3; ++i) {
     char key[8];
-    snprintf(key, sizeof(key), "ok%u", i); p.putUShort(key, hubAIProvider[i].success);
-    snprintf(key, sizeof(key), "bad%u", i); p.putUShort(key, hubAIProvider[i].failure);
-    snprintf(key, sizeof(key), "lat%u", i); p.putUInt(key, hubAIProvider[i].avgLatencyMs);
-    snprintf(key, sizeof(key), "st%u", i); p.putUChar(key, hubAIProvider[i].failureStreak);
-    snprintf(key, sizeof(key), "err%u", i); p.putUChar(key, hubAIProvider[i].lastErrorClass);
+    snprintf(key, sizeof(key), "ok%u", i); ok = (p.putUShort(key, hubAIProvider[i].success) == 2) && ok;
+    snprintf(key, sizeof(key), "bad%u", i); ok = (p.putUShort(key, hubAIProvider[i].failure) == 2) && ok;
+    snprintf(key, sizeof(key), "lat%u", i); ok = (p.putUInt(key, hubAIProvider[i].avgLatencyMs) == 4) && ok;
+    snprintf(key, sizeof(key), "st%u", i); ok = (p.putUChar(key, hubAIProvider[i].failureStreak) == 1) && ok;
+    snprintf(key, sizeof(key), "err%u", i); ok = (p.putUChar(key, hubAIProvider[i].lastErrorClass) == 1) && ok;
   }
   p.end();
-  hubAILastPersistAt = now;
+  if (ok) hubAILastPersistAt = now;
+  else LOG_ERR("LOCAL AI NVS write incomplete; retry will occur on the next persistence interval");
 }
 
 static void hubAIObserveClimate(float temperature,float humidity){
@@ -6571,15 +6691,16 @@ static void hubAIRecordWeather(uint8_t id,bool success,uint32_t latencyMs){
   m.avgLatencyMs=m.avgLatencyMs?(m.avgLatencyMs*7UL+latencyMs)/8UL:latencyMs;++hubAIEvents;
   errorClass=m.lastErrorClass;okCount=m.success;failCount=m.failure;portEXIT_CRITICAL(&hubDataMux);
   LOG_B("LOCAL AI weather learning: provider=%u result=%s errorClass=%u latency=%lu ms ok=%u fail=%u",id,success?"SUCCESS":"FAIL",errorClass,(unsigned long)latencyMs,okCount,failCount);
-  hubAISaveMemory(success);
+  hubAISaveMemory(false);
 }
 
 static constexpr uint32_t WEATHER_BOOT_GRACE_MS = 60000UL;
-// TLS/JSON can temporarily consume sizeable contiguous heap blocks. On the
-// 4 MB ESP32 without PSRAM, defer weather until Matter/MQTT have settled.
-static constexpr uint32_t WEATHER_MIN_FREE_HEAP = 80000UL;
-// Keep an extra 10 KB before allocating the worker stack itself.
-static constexpr uint32_t WEATHER_TASK_CREATE_MIN_FREE_HEAP = 90000UL;
+// TLS/JSON can temporarily consume sizeable contiguous heap blocks. Keep
+// a 30 KB contiguous-block floor and enough total heap for the worker stack
+// plus TLS allocations. The former 90 KB creation gate prevented weather from
+// ever starting in the observed Wi-Fi-only run (free heap settled near 87 KB).
+static constexpr uint32_t WEATHER_MIN_FREE_HEAP = 70000UL;
+static constexpr uint32_t WEATHER_TASK_CREATE_MIN_FREE_HEAP = 80000UL;
 static constexpr uint32_t WEATHER_MIN_LARGEST_BLOCK = 30000UL;
 
 void weatherTask(void *parameter){
@@ -6781,7 +6902,7 @@ static void serviceWebCommandQueue(){
         if(displayChanged&&matterStarted)DisplayDimmer.setOnOff(displayMatterOn);
         if(brightnessChanged&&matterStarted)DisplayDimmer.setBrightness(percentToMatter(brightness));
         if(displayChanged||brightnessChanged)writeDisplayBacklight();
-        if(statePrefs.begin("hubcfg",false)){statePrefs.putUChar("layout",hubLayoutId);statePrefs.putUChar("saver",hubSaverId);statePrefs.putUShort("idleSec",hubSaverIdleSeconds);statePrefs.putUChar("orient",hubOrientation);statePrefs.putBool("display",hubDisplayEnabled);statePrefs.putBool("dispOn",displayMatterOn);statePrefs.putUChar("dispBri",displayBrightnessPercent);statePrefs.putUChar("testFps",hubTestFpsTarget);statePrefs.end();}
+        (void)persistHubConfigSnapshot();
         break;
       }
       case HUB_WEB_CMD_SAVER_START:{
@@ -6792,8 +6913,10 @@ static void serviceWebCommandQueue(){
         break;
       }
       case HUB_WEB_CMD_WEATHER_SOURCE:{
-        weatherSourceMode=(uint8_t)c.value;Preferences prefs;if(prefs.begin("hubcfg",false)){prefs.putUChar("wxsrc",(uint8_t)c.value);prefs.end();}
-        if(weatherTaskHandle)xTaskNotifyGive(weatherTaskHandle);break;
+        weatherSourceMode=(uint8_t)c.value;
+        (void)persistHubConfigSnapshot();
+        if(weatherTaskHandle)xTaskNotifyGive(weatherTaskHandle);
+        break;
       }
       case HUB_WEB_CMD_WIFI_SAVE:
         netPrefs.begin("netcfg",false);netPrefs.putString("ssid",c.ssid);netPrefs.putString("password",c.password);netPrefs.end();
@@ -6929,15 +7052,15 @@ void loop() {
   }
 
   // Persist the final display setting once the Matter slider settles.
-  if (displayPrefsPending && (uint32_t)(millis() - displayPrefsChangedAt) >= 1500) {
-    if (statePrefs.begin("hubcfg", false)) {
-      statePrefs.putBool("display", hubDisplayEnabled);
-      statePrefs.putBool("dispOn", displayMatterOn);
-      statePrefs.putUChar("dispBri", displayBrightnessPercent);
-    statePrefs.putUChar("testFps", hubTestFpsTarget);
-      statePrefs.end();
+  if (displayPrefsPending && (uint32_t)(millis() - displayPrefsChangedAt) >= 1500UL &&
+      (!displayPrefsLastAttemptAt || (uint32_t)(millis() - displayPrefsLastAttemptAt) >= NVS_RETRY_INTERVAL_MS)) {
+    displayPrefsLastAttemptAt = millis();
+    if (persistHubConfigSnapshot()) {
+      displayPrefsPending = false;
+    } else {
+      // Keep the pending flag and retry later; never silently drop a failed save.
+      displayPrefsChangedAt = millis();
     }
-    displayPrefsPending = false;
   }
   if (!portalMode && goodwinOtaPasswordConfigured()) ArduinoOTA.handle();
 
