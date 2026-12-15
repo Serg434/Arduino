@@ -33,7 +33,7 @@ jobs:
       - name: Install libraries
         run: |
           arduino-cli lib update-index
-          arduino-cli lib install "LovyanGFX"
+          arduino-cli lib install "LovyanGFX@1.3.1"
           arduino-cli lib install "PubSubClient@2.8.0"
           arduino-cli lib install "ArduinoJson@6.21.5"
           arduino-cli lib install "DHT sensor library"
