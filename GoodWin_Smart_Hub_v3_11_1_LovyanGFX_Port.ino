@@ -7062,11 +7062,11 @@ static void hubAIRecordWeather(uint8_t id,bool success,uint32_t latencyMs){
 
 static constexpr uint32_t WEATHER_BOOT_GRACE_MS = 60000UL;
 // The normal Atmosphere render releases its 20 KB RGB332 scene buffer after
-// atomic presentation. TLS is enabled only with a measured reserve of 55 KB
+// atomic presentation. TLS is enabled only with a measured reserve of 48 KB
 // free heap and a 28 KB largest block; otherwise the worker uses HTTP-only wttr.
 static constexpr uint32_t WEATHER_HTTP_MIN_FREE_HEAP = 24000UL;
 static constexpr uint32_t WEATHER_HTTP_MIN_LARGEST_BLOCK = 12000UL;
-static constexpr uint32_t WEATHER_TLS_MIN_FREE_HEAP = 55000UL;
+static constexpr uint32_t WEATHER_TLS_MIN_FREE_HEAP = 48000UL;
 static constexpr uint32_t WEATHER_TLS_MIN_LARGEST_BLOCK = 28000UL;
 static constexpr uint32_t WEATHER_TASK_CREATE_MIN_FREE_HEAP = 36000UL;
 static constexpr uint32_t WEATHER_TASK_CREATE_MIN_LARGEST_BLOCK = 16000UL;
