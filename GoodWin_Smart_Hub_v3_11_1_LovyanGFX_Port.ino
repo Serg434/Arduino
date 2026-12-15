@@ -5378,20 +5378,20 @@ void drawSmartHub() {
 
 // Main layout renderer: all drawing primitives target the shared scene sprite.
 void pushChangedTftFrame() {
-  // Present one complete scene atomically, then return its 20 KB RGB332 buffer
-  // to the heap. The panel GRAM keeps the image; live values use small patch writes.
-  if (hubRenderTarget == hubSaverCanvas && hubSaverCanvas &&
-      hubSaverCanvasW == hubDisplay.width() && hubSaverCanvasH == hubDisplay.height()) {
+  // Keep the 20 KB RGB332 scene buffer allocated for the device lifetime.
+  // Releasing/reallocating it after every redraw fragments the ESP32 heap and
+  // eventually forces a direct-render fallback that visibly flashes.
+  if (hubSaverCanvas && hubSaverCanvasW == hubDisplay.width() &&
+      hubSaverCanvasH == hubDisplay.height() && hubSaverCanvas->getBuffer()) {
     hubDisplay.waitDMA();
     hubSaverCanvas->pushSprite(0, 0);
     hubDisplay.waitDMA();
-    delete hubSaverCanvas;
-    hubSaverCanvas = nullptr;
-    hubSaverCanvasW = hubSaverCanvasH = 0;
+    // Scene construction uses the retained canvas; live-value patches use
+    // the reusable 114x26 RGB565 sprite and go directly to panel GRAM.
     hubRenderTarget = &hubDisplay;
-    hubLogResourceSnapshot("tft-framebuffer-released");
   } else {
     hubDisplay.waitDMA();
+    hubRenderTarget = &hubDisplay;
   }
 }
 
@@ -6683,6 +6683,68 @@ static void drawHubScreenSaverFrame() {
   }
 }
 
+static bool drawNexusLivePartials() {
+  const bool landscape = hubDisplay.width() > hubDisplay.height();
+  const int16_t w = hubDisplay.width();
+  char value[24], secondary[24];
+  const uint8_t id = hubLayoutId;
+
+  // Main ambient screen: only the changing numbers are transferred.
+  if (id == 0) {
+    if (hubClockDirty) {
+      drawValueBox(13, 8, 52, 10, HUB_BG, HUB_MUTED, 1, timeText.c_str());
+    }
+    if (hubSensorDirty) {
+      snprintf(value, sizeof(value), sensorValid ? "%.1f" : "--.-", sensorValid ? indoorTempC : 0.0f);
+      drawValueBox(13, 48, 72, 26, HUB_BG, HUB_WHITE, 3, value);
+      snprintf(value, sizeof(value), sensorValid ? "%.0f%%" : "--%", sensorValid ? indoorHumidity : 0.0f);
+      drawValueBox(w / 2 + 5, 124, 44, 12, HUB_BG, HUB_MINT, 1, value);
+    }
+    if (hubWeatherDirty) {
+      snprintf(value, sizeof(value), weatherValid ? "%.1fC" : "--.-C", weatherValid ? outdoorTempC : 0.0f);
+      drawValueBox(21, 120, 55, 16, HUB_BG, HUB_WHITE, 2, value);
+    }
+    return true;
+  }
+
+  // The clock family can update without repainting the dial or background.
+  if ((id == 1 || id == 29 || id == 35) && !hubClockDirty == false) {
+    if (!landscape) drawValueBox((w - 90) / 2, 65, 90, 26, HUB_BG, HUB_WHITE, 3, timeText.c_str());
+    else drawValueBox((w - 90) / 2, 48, 90, 26, HUB_BG, HUB_WHITE, 3, timeText.c_str());
+    return true;
+  }
+
+  // Weather pages keep their atmospheric composition; only readings are patched.
+  if (id == 2 || id == 6 || id == 18 || id == 32 || id == 33) {
+    if (hubWeatherDirty) {
+      snprintf(value, sizeof(value), weatherValid ? "%.1f" : "--.-", weatherValid ? outdoorTempC : 0.0f);
+      drawValueBox(13, landscape ? 47 : 54, 80, 26, HUB_BG, HUB_WHITE, 3, value);
+      if (weatherValid && !isnan(outdoorWindSpeedKmh)) snprintf(secondary, sizeof(secondary), "WIND %.0f KM/H", outdoorWindSpeedKmh);
+      else strlcpy(secondary, "WEATHER UNAVAILABLE", sizeof(secondary));
+      drawValueBox(13, landscape ? 76 : 88, 108, 12, HUB_BG, HUB_MUTED, 1, secondary);
+      if (!landscape) {
+        snprintf(value, sizeof(value), weatherValid && !isnan(outdoorHumidity) ? "%.0f%%" : "--%", weatherValid ? outdoorHumidity : 0.0f);
+        drawValueBox(21, 127, 40, 10, HUB_BG, HUB_WHITE, 1, value);
+        snprintf(value, sizeof(value), weatherValid && !isnan(outdoorPressureHpa) ? "%.0f" : "--", weatherValid ? outdoorPressureHpa : 0.0f);
+        drawValueBox(w / 2 + 5, 127, 45, 10, HUB_BG, HUB_WHITE, 1, value);
+      }
+    }
+    return true;
+  }
+
+  // Indoor climate pages use two independent atomic value patches.
+  if (id == 3 || id == 19) {
+    if (hubSensorDirty) {
+      snprintf(value, sizeof(value), sensorValid ? "%.1f" : "--.-", sensorValid ? indoorTempC : 0.0f);
+      drawValueBox(13, landscape ? 48 : 57, 82, 26, HUB_BG, HUB_WHITE, 3, value);
+      snprintf(value, sizeof(value), sensorValid ? "%.0f%%" : "--%", sensorValid ? indoorHumidity : 0.0f);
+      drawValueBox(21, landscape ? 66 : 123, 48, 12, HUB_BG, HUB_MINT, 2, value);
+    }
+    return true;
+  }
+  return false;
+}
+
 void updateSmartHub() {
   const uint32_t now = millis();
   if (now - lastSensorReadAt >= SENSOR_INTERVAL_MS) {
@@ -6793,12 +6855,8 @@ void updateSmartHub() {
   // The default Atmosphere layout uses small atomic value patches. A full
   // off-screen scene is reserved for structural changes and layout transitions.
   const bool hasLiveChanges = hubClockDirty || hubSensorDirty || hubWeatherDirty || hubLightDirty;
-  if (false && hasLiveChanges && !hubDisplayDirty && hubLayoutId == 0 &&
-      !hubSaverActive && hubDisplayEnabled) { // NEXUS renderer owns the full composition; legacy patches are disabled.
-    if (hubClockDirty) drawDashboardClockPartial();
-    if (hubSensorDirty) drawLayoutSensorPartial();
-    if (hubWeatherDirty) drawLayoutWeatherPartial();
-    if (hubLightDirty) drawLayoutLightPartial();
+  if (hasLiveChanges && !hubDisplayDirty && !hubSaverActive && hubDisplayEnabled &&
+      hubRenderTarget == &hubDisplay && drawNexusLivePartials()) {
     hubClockDirty = false;
     hubSensorDirty = false;
     hubWeatherDirty = false;
