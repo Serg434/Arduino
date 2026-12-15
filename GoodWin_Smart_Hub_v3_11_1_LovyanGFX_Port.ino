@@ -5552,11 +5552,11 @@ static void drawLayoutSensorPartial() {
     snprintf(value, sizeof(value), sensorValid ? "%.1fC" : "--.-C", sensorValid ? indoorTempC : 0.0f);
     if (landscape) {
       drawValueBox(10, 65, 66, 20, HUB_PANEL, HUB_WHITE, 2, value);
-      snprintf(value, sizeof(value), sensorValid ? "RH %.0f%%" : "RH --%", sensorValid ? indoorHumidity : 0.0f);
+      snprintf(value, sizeof(value), sensorValid ? "RH %.0f%%" : "RH --%%", sensorValid ? indoorHumidity : 0.0f);
       drawValueBox(10, 82, 62, 10, HUB_PANEL, HUB_CYAN, 1, value);
     } else {
       drawValueBox(10, 64, 64, 18, HUB_PANEL, HUB_WHITE, 2, value);
-      snprintf(value, sizeof(value), sensorValid ? "RH %.0f%%" : "RH --%", sensorValid ? indoorHumidity : 0.0f);
+      snprintf(value, sizeof(value), sensorValid ? "RH %.0f%%" : "RH --%%", sensorValid ? indoorHumidity : 0.0f);
       drawValueBox(80, 68, 40, 12, HUB_PANEL, HUB_CYAN, 1, value);
       hubProgress(10, 87, 108, 4,
                   sensorValid ? (uint8_t)constrain((int)indoorHumidity, 0, 100) : 0, HUB_CYAN);
@@ -6740,7 +6740,7 @@ static bool drawNexusLivePartials() {
     if (hubSensorDirty) {
       snprintf(value, sizeof(value), sensorValid ? "%.1f" : "--.-", sensorValid ? indoorTempC : 0.0f);
       drawValueBox(13, 48, 72, 26, HUB_BG, HUB_WHITE, 3, value);
-      snprintf(value, sizeof(value), sensorValid ? "%.0f%%" : "--%", sensorValid ? indoorHumidity : 0.0f);
+      snprintf(value, sizeof(value), sensorValid ? "%.0f%%" : "--%%", sensorValid ? indoorHumidity : 0.0f);
       drawValueBox(w / 2 + 5, 124, 44, 12, HUB_BG, HUB_MINT, 1, value);
     }
     if (hubWeatherDirty) {
@@ -6771,12 +6771,12 @@ static bool drawNexusLivePartials() {
       else strlcpy(secondary, "WEATHER UNAVAILABLE", sizeof(secondary));
       drawValueBox(13, landscape ? 76 : 88, 108, 12, HUB_BG, HUB_MUTED, 1, secondary);
       if (!landscape) {
-        snprintf(value, sizeof(value), weatherValid && !isnan(outdoorHumidity) ? "%.0f%%" : "--%", weatherValid ? outdoorHumidity : 0.0f);
+        snprintf(value, sizeof(value), weatherValid && !isnan(outdoorHumidity) ? "%.0f%%" : "--%%", weatherValid ? outdoorHumidity : 0.0f);
         drawValueBox(21, 127, 40, 10, HUB_BG, HUB_WHITE, 1, value);
         snprintf(value, sizeof(value), weatherValid && !isnan(outdoorPressureHpa) ? "%.0f" : "--", weatherValid ? outdoorPressureHpa : 0.0f);
         drawValueBox(w / 2 + 5, 127, 45, 10, HUB_BG, HUB_WHITE, 1, value);
       } else {
-        snprintf(value, sizeof(value), weatherValid && !isnan(outdoorHumidity) ? "%.0f%%" : "--%", weatherValid ? outdoorHumidity : 0.0f);
+        snprintf(value, sizeof(value), weatherValid && !isnan(outdoorHumidity) ? "%.0f%%" : "--%%", weatherValid ? outdoorHumidity : 0.0f);
         drawValueBox(w / 2 + 8, 59, 48, 12, HUB_BG, HUB_WHITE, 1, value);
         snprintf(value, sizeof(value), weatherValid && !isnan(outdoorPressureHpa) ? "%.0f" : "--", weatherValid ? outdoorPressureHpa : 0.0f);
         drawValueBox(w / 2 + 8, 89, 48, 12, HUB_BG, HUB_WHITE, 1, value);
@@ -6790,7 +6790,7 @@ static bool drawNexusLivePartials() {
     if (hubSensorDirty) {
       snprintf(value, sizeof(value), sensorValid ? "%.1f" : "--.-", sensorValid ? indoorTempC : 0.0f);
       drawValueBox(13, landscape ? 48 : 57, 82, 26, HUB_BG, HUB_WHITE, 3, value);
-      snprintf(value, sizeof(value), sensorValid ? "%.0f%%" : "--%", sensorValid ? indoorHumidity : 0.0f);
+      snprintf(value, sizeof(value), sensorValid ? "%.0f%%" : "--%%", sensorValid ? indoorHumidity : 0.0f);
       drawValueBox(landscape ? (w / 2 + 8) : 21, landscape ? 64 : 123,
                    landscape ? 48 : 48, 12, HUB_BG, HUB_MINT, 2, value);
     }
