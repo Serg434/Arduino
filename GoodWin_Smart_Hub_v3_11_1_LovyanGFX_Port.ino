@@ -81,10 +81,11 @@ static const char *goodwinFlashModeName(FlashMode_t mode) {
 #define LOG_RESET      1
 #define LOG_STATUS     1
 
-// Temporary resource-isolation switches for HTTP server validation.
-// Keep subsystem implementations intact; set to 1 when ready to re-enable.
-#define GOODWIN_ENABLE_MATTER 1
-#define GOODWIN_ENABLE_MQTT   1
+// NEXUS design/stability phase: keep integration stacks out of the RAM budget.
+// Implementations and configuration UI remain in the sketch; re-enable deliberately
+// after TFT, weather and HTTP pass hardware endurance tests.
+#define GOODWIN_ENABLE_MATTER 0
+#define GOODWIN_ENABLE_MQTT   0
 
 // Diagnostic ring buffer is allocated only while web diagnostics are explicitly enabled.
 static constexpr uint8_t WEB_LOG_CAPACITY = 40;
