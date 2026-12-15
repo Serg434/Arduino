@@ -83,8 +83,8 @@ static const char *goodwinFlashModeName(FlashMode_t mode) {
 
 // Temporary resource-isolation switches for HTTP server validation.
 // Keep subsystem implementations intact; set to 1 when ready to re-enable.
-#define GOODWIN_ENABLE_MATTER 0
-#define GOODWIN_ENABLE_MQTT   0
+#define GOODWIN_ENABLE_MATTER 1
+#define GOODWIN_ENABLE_MQTT   1
 
 // Diagnostic ring buffer is allocated only while web diagnostics are explicitly enabled.
 static constexpr uint8_t WEB_LOG_CAPACITY = 40;
@@ -383,8 +383,8 @@ static uint16_t hubAISensorSamples = 0;
 static uint32_t hubAILastPersistAt = 0;
 static uint32_t hubAILastPersistAttemptAt = 0;
 static portMUX_TYPE hubAIPersistMux = portMUX_INITIALIZER_UNLOCKED;
-static constexpr uint32_t WEATHER_WTTR_COOLDOWN_MS = 10UL * 60UL * 1000UL;
-static constexpr uint32_t WEATHER_METNO_COOLDOWN_MS = 30UL * 60UL * 1000UL;
+static constexpr uint32_t WEATHER_WTTR_COOLDOWN_MS = 5UL * 60UL * 1000UL;
+static constexpr uint32_t WEATHER_METNO_COOLDOWN_MS = 3UL * 60UL * 60UL * 1000UL;
 static uint8_t hubTestFpsTarget = 20;
 static uint32_t hubTestLastFrameAt = 0;
 static uint32_t hubTestFpsWindowAt = 0;
@@ -1402,7 +1402,7 @@ body[data-theme="light"] .hub-switch{background:#fff;color:#263650;border-color:
  <div class="climate-zone hub-weather-card" id="hubWeatherCard"><div class="climate-zone-head"><div><div class="eyebrow">OUTDOOR · WEATHER API</div><h3>На улице</h3></div><span id="hubWeatherState">Ожидание</span></div><div class="hub-weather-tools"><label for="hubWeatherSource">Источник погоды</label><select id="hubWeatherSource" class="field" onchange="setWeatherSource(this.value)"><option value="0">Авто · резервирование</option><option value="1">Open-Meteo</option><option value="2">wttr.in</option><option value="3">MET Norway</option></select><button class="btn btn-primary" id="hubWeatherRefresh" type="button" onclick="forceWeatherRefresh()">↻ Обновить сейчас</button></div>
   <div class="hub-live hub-weather-metrics"><div class="status-item"><div class="status-label">Температура</div><div class="status-value" id="hubOutdoor">—</div></div><div class="status-item"><div class="status-label">Ощущается</div><div class="status-value" id="hubFeelsLike">—</div></div><div class="status-item"><div class="status-label">Влажность</div><div class="status-value" id="hubOutdoorHumidity">—</div></div><div class="status-item"><div class="status-label">Давление</div><div class="status-value" id="hubPressure">—</div></div><div class="status-item"><div class="status-label">Ветер</div><div class="status-value" id="hubWind">—</div></div><div class="status-item"><div class="status-label">Облачность</div><div class="status-value" id="hubCloud">—</div></div><div class="status-item"><div class="status-label">UV-индекс</div><div class="status-value" id="hubUv">—</div></div><div class="status-item"><div class="status-label">Осадки</div><div class="status-value" id="hubRain">—</div></div></div>
  </div>
-</div><div class="hub-note">В помещении — показания DHT22. На улице — расширенные текущие условия Open-Meteo. Плановое обновление каждые 5 минут. Авто переключается на резервные источники при ошибке.</div></section>
+</div><div class="hub-note">В помещении — показания DHT22. На улице — расширенные текущие условия Open-Meteo. Плановое обновление каждые 5 минут. Авто учитывает доступную память: при низком heap используется wttr.in по HTTP, HTTPS-источники запускаются только при безопасном резерве.</div></section>
 <section class="card section wifi-card"><div class="section-head"><h2>Wi-Fi менеджер</h2><span>NETWORK CONTROL</span></div>
 <div class="wifi-current"><div class="wifi-orb">⌁</div><div class="wifi-current-text"><small>ТЕКУЩЕЕ ПОДКЛЮЧЕНИЕ</small><strong id="currentSSID">Не подключено</strong><span id="wifiSignal">Ожидание подключения</span></div><button class="btn scan-button" onclick="scanNetworks()">⌁ Сканировать сети</button></div>
 <div id="scanState" class="scan-state">Нажми «Сканировать», чтобы найти доступные сети поблизости.</div><div id="networkList" class="network-list"></div>
@@ -2794,7 +2794,7 @@ void loadMqttConfig() {
   // while touching flash: the MQTT worker must remain able to snapshot config.
   Preferences prefs;
   if (!prefs.begin("mqttcfg", true)) {
-    LOG_ERR("MQTT config: cannot open NVS namespace; keeping current runtime config");
+    LOG_W("MQTT config namespace is absent or not readable; using safe defaults");
     return;
   }
 
@@ -6368,12 +6368,23 @@ static bool weatherResolveHost(const char *host, IPAddress &resolved) {
 }
 
 static void configureWeatherHttp(WiFiClientSecure &client, HTTPClient &https, const char *agent) {
-  client.setInsecure();                 // TLS encryption remains enabled; certificate verification is intentionally disabled.
+  // Arduino-ESP32 4.0.0 provides the Mozilla CA bundle in flash. Validate the
+  // server certificate instead of accepting arbitrary TLS peers.
+  client.useBuiltinCACertBundle();
   client.setHandshakeTimeout(5);
   client.setTimeout(5000);
   https.setTimeout(5000);
   https.setReuse(false);
   https.setUserAgent(agent);
+}
+
+static void configureWeatherHttp(WiFiClient &client, HTTPClient &http, const char *agent) {
+  // wttr.in supports native HTTP. This path avoids TLS allocations when Matter
+  // and MQTT are active and the ESP32 has no PSRAM.
+  client.setTimeout(5000);
+  http.setTimeout(5000);
+  http.setReuse(false);
+  http.setUserAgent(agent);
 }
 
 static bool fetchOpenMeteo(WeatherSnapshot &v) {
@@ -6391,7 +6402,7 @@ static bool fetchOpenMeteo(WeatherSnapshot &v) {
 
   WiFiClientSecure client;
   HTTPClient https;
-  configureWeatherHttp(client, https, "GoodWinSmartHub/3.11.5 (+https://github.com/Serg434/Arduino)");
+  configureWeatherHttp(client, https, "GoodWinSmartHub/3.11.6 (+https://github.com/Serg434/Arduino; admin@goodwin.cloud)");
   String url = "https://api.open-meteo.com/v1/forecast?latitude=" + String(WEATHER_LAT, 6) +
     "&longitude=" + String(WEATHER_LON, 6) +
     "&current=temperature_2m,relative_humidity_2m,apparent_temperature,surface_pressure,wind_speed_10m,wind_direction_10m,cloud_cover,uv_index,precipitation,weather_code" +
@@ -6432,7 +6443,7 @@ static bool fetchOpenMeteo(WeatherSnapshot &v) {
   https.end();
   if (err) {
     hubAILastWeatherError = HUB_AI_ERR_JSON;
-    LOG_ERR("Open-Meteo JSON parse failed: %s, capacity=%u", err.c_str(), (unsigned)doc.capacity());
+    LOG_ERR("Open-Meteo JSON parse failed: %s, overflowed=%u", err.c_str(), (unsigned)doc.overflowed());
     return false;
   }
   if (doc.overflowed()) {
@@ -6482,23 +6493,24 @@ static bool fetchWttr(WeatherSnapshot &v) {
   IPAddress resolved;
   if (!weatherResolveHost(host, resolved)) return false;
 
-  WiFiClientSecure client;
-  HTTPClient https;
-  configureWeatherHttp(client, https, "GoodWinSmartHub/3.11.5 (+https://github.com/Serg434/Arduino)");
-  String url = "https://wttr.in/" + String(WEATHER_LAT, 4) + "," + String(WEATHER_LON, 4) + "?format=j1";
-  if (!https.begin(client, url)) {
-    hubAILastWeatherError = HUB_AI_ERR_TLS_BEGIN;
-    LOG_ERR("wttr.in HTTPS begin failed");
+  WiFiClient client;
+  HTTPClient http;
+  configureWeatherHttp(client, http,
+    "GoodWinSmartHub/3.11.6 (+https://github.com/Serg434/Arduino; admin@goodwin.cloud)");
+  String url = "http://wttr.in/" + String(WEATHER_LAT, 4) + "," + String(WEATHER_LON, 4) + "?format=j1";
+  if (!http.begin(client, url)) {
+    hubAILastWeatherError = HUB_AI_ERR_TRANSPORT;
+    LOG_ERR("wttr.in HTTP begin failed");
     return false;
   }
   const uint32_t requestStarted = millis();
-  const int code = https.GET();
+  const int code = http.GET();
   if (code != HTTP_CODE_OK) {
     hubAILastWeatherError = code < 0 ? HUB_AI_ERR_TRANSPORT : HUB_AI_ERR_HTTP;
-    LOG_ERR("wttr.in HTTP/TLS failed: code=%d (%s), elapsed=%lu ms, DNS=%s, RSSI=%d dBm",
-            code, https.errorToString(code).c_str(), (unsigned long)(millis() - requestStarted),
+    LOG_ERR("wttr.in HTTP failed: code=%d (%s), elapsed=%lu ms, DNS=%s, RSSI=%d dBm",
+            code, http.errorToString(code).c_str(), (unsigned long)(millis() - requestStarted),
             resolved.toString().c_str(), WiFi.RSSI());
-    https.end();
+    http.end();
     return false;
   }
 
@@ -6514,11 +6526,12 @@ static bool fetchWttr(WeatherSnapshot &v) {
   filter["current_condition"][0]["precipMM"] = true;
   filter["current_condition"][0]["weatherCode"] = true;
   JsonDocument doc;
-  DeserializationError err = deserializeJson(doc, https.getStream(), DeserializationOption::Filter(filter));
-  https.end();
-  if (err) {
+  DeserializationError err = deserializeJson(doc, http.getStream(), DeserializationOption::Filter(filter));
+  http.end();
+  if (err || doc.overflowed()) {
     hubAILastWeatherError = HUB_AI_ERR_JSON;
-    LOG_ERR("wttr.in JSON parse failed: %s, capacity=%u", err.c_str(), (unsigned)doc.capacity());
+    LOG_ERR("wttr.in JSON parse failed: %s, overflowed=%u",
+            err ? err.c_str() : "document allocation failed", (unsigned)doc.overflowed());
     return false;
   }
   JsonObject cur = doc["current_condition"][0];
@@ -6532,8 +6545,8 @@ static bool fetchWttr(WeatherSnapshot &v) {
   v.uvIndex = cur["uvIndex"] | NAN;
   v.precipitation = cur["precipMM"] | 0.0f;
   v.precipitationProbability = -1;
-  v.weatherCode = -1;
-  LOG_B("wttr.in response parsed in %lu ms", (unsigned long)(millis() - requestStarted));
+  v.weatherCode = cur["weatherCode"] | -1;
+  LOG_B("wttr.in HTTP response parsed in %lu ms", (unsigned long)(millis() - requestStarted));
   if (isnan(v.temperature)) hubAILastWeatherError = HUB_AI_ERR_SCHEMA;
   return !isnan(v.temperature);
 }
@@ -6554,7 +6567,7 @@ static bool fetchMetNo(WeatherSnapshot &v) {
   WiFiClientSecure client;
   HTTPClient https;
   // MET Norway requires a unique identifying User-Agent. The project URL is the identifier.
-  configureWeatherHttp(client, https, "GoodWinSmartHub/3.11.5 (https://github.com/Serg434/Arduino)");
+  configureWeatherHttp(client, https, "GoodWinSmartHub/3.11.6 (+https://github.com/Serg434/Arduino; admin@goodwin.cloud)");
   const char *responseHeaders[] = { "X-ErrorClass" };
   https.collectHeaders(responseHeaders, 1);
   String url = "https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=" +
@@ -6591,7 +6604,7 @@ static bool fetchMetNo(WeatherSnapshot &v) {
   https.end();
   if (err) {
     hubAILastWeatherError = HUB_AI_ERR_JSON;
-    LOG_ERR("MET Norway JSON parse failed: %s, capacity=%u", err.c_str(), (unsigned)doc.capacity());
+    LOG_ERR("MET Norway JSON parse failed: %s, overflowed=%u", err.c_str(), (unsigned)doc.overflowed());
     return false;
   }
   JsonObject point = doc["properties"]["timeseries"][0]["data"];
@@ -6783,60 +6796,93 @@ static void hubAIRecordWeather(uint8_t id,bool success,uint32_t latencyMs){
 }
 
 static constexpr uint32_t WEATHER_BOOT_GRACE_MS = 60000UL;
-// TLS/JSON can temporarily consume sizeable contiguous heap blocks. Keep
-// a 30 KB contiguous-block floor and enough total heap for the worker stack
-// plus TLS allocations. The former 90 KB creation gate prevented weather from
-// ever starting in the observed Wi-Fi-only run (free heap settled near 87 KB).
-static constexpr uint32_t WEATHER_MIN_FREE_HEAP = 70000UL;
-static constexpr uint32_t WEATHER_TASK_CREATE_MIN_FREE_HEAP = 80000UL;
-static constexpr uint32_t WEATHER_MIN_LARGEST_BLOCK = 30000UL;
+// Full Matter+MQTT mode has roughly 37 KB free heap. Keep the low-memory path
+// HTTP-only; TLS is allowed only when a large, explicit heap reserve exists.
+static constexpr uint32_t WEATHER_HTTP_MIN_FREE_HEAP = 24000UL;
+static constexpr uint32_t WEATHER_HTTP_MIN_LARGEST_BLOCK = 12000UL;
+static constexpr uint32_t WEATHER_TLS_MIN_FREE_HEAP = 100000UL;
+static constexpr uint32_t WEATHER_TLS_MIN_LARGEST_BLOCK = 45000UL;
+static constexpr uint32_t WEATHER_TASK_CREATE_MIN_FREE_HEAP = 36000UL;
+static constexpr uint32_t WEATHER_TASK_CREATE_MIN_LARGEST_BLOCK = 16000UL;
 
-void weatherTask(void *parameter){
+void weatherTask(void *parameter) {
   (void)parameter;
   LOG_B("Weather worker started after startup grace");
-  for(;;){
-    uint32_t nextDelay=WEATHER_INTERVAL_MS;
-    if(WiFi.status()!=WL_CONNECTED){setWeatherText("Нет Wi-Fi", "—");nextDelay=60000UL;}
-    else if (ESP.getFreeHeap() < WEATHER_MIN_FREE_HEAP ||
-             ESP.getMaxAllocHeap() < WEATHER_MIN_LARGEST_BLOCK) {
-      setWeatherText("Ожидание свободной памяти", "—");
-      LOG_W("Weather TLS deferred: free=%lu largest=%lu required=%lu/%lu",
-            (unsigned long)ESP.getFreeHeap(), (unsigned long)ESP.getMaxAllocHeap(),
-            (unsigned long)WEATHER_MIN_FREE_HEAP, (unsigned long)WEATHER_MIN_LARGEST_BLOCK);
-      nextDelay=60000UL;
-    }
-    else{
-      const uint8_t mode=weatherSourceMode;
-      bool ok=false;
-      WeatherSnapshot snapshot;
-      static const char *providerNames[3] = {"Open-Meteo","wttr.in","MET Norway"};
-      if (mode == 0) {
-        // One provider per cycle: avoid chaining several TLS handshakes and
-        // large temporary allocations on the ESP32-WROOM shared heap.
-        const uint8_t id = hubAIChooseWeatherProvider(0);
-        if (id < 3) {
-          setWeatherText("LOCAL AI", providerNames[id]);
+  static const char *providerNames[3] = {"Open-Meteo", "wttr.in", "MET Norway"};
+
+  for (;;) {
+    uint32_t nextDelay = WEATHER_INTERVAL_MS;
+    if (WiFi.status() != WL_CONNECTED) {
+      setWeatherText("Нет Wi-Fi", "—");
+      nextDelay = 60000UL;
+    } else {
+      const uint32_t freeHeap = ESP.getFreeHeap();
+      const uint32_t largestBlock = ESP.getMaxAllocHeap();
+      const bool canUseHttp = freeHeap >= WEATHER_HTTP_MIN_FREE_HEAP &&
+                              largestBlock >= WEATHER_HTTP_MIN_LARGEST_BLOCK;
+      const bool canUseTls = freeHeap >= WEATHER_TLS_MIN_FREE_HEAP &&
+                             largestBlock >= WEATHER_TLS_MIN_LARGEST_BLOCK;
+
+      if (!canUseHttp) {
+        setWeatherText("Ожидание свободной памяти", "—");
+        LOG_W("Weather deferred: free=%lu largest=%lu; HTTP requires %lu/%lu",
+              (unsigned long)freeHeap, (unsigned long)largestBlock,
+              (unsigned long)WEATHER_HTTP_MIN_FREE_HEAP,
+              (unsigned long)WEATHER_HTTP_MIN_LARGEST_BLOCK);
+        nextDelay = 60000UL;
+      } else {
+        const uint8_t mode = weatherSourceMode;
+        bool ok = false;
+        WeatherSnapshot snapshot;
+        uint8_t id = 255;
+
+        if (mode == 0) {
+          // In low-memory full-feature mode, select the native-HTTP provider.
+          // HTTPS providers are considered only when the heap reserve is safe.
+          id = canUseTls ? hubAIChooseWeatherProvider(0) : 1;
+          if (!canUseTls) {
+            LOG_B("Weather low-memory profile: wttr.in HTTP only; Matter/MQTT remain enabled");
+          }
+        } else {
+          id = (uint8_t)(mode - 1);
+        }
+
+        if (id < 3 && (id == 1 || canUseTls)) {
+          setWeatherText(mode == 0 ? "LOCAL AI" : "Источник", providerNames[id]);
           const uint32_t started = millis();
-          const bool fetched = id == 0 ? fetchOpenMeteo(snapshot) : (id == 1 ? fetchWttr(snapshot) : fetchMetNo(snapshot));
+          const bool fetched = id == 0 ? fetchOpenMeteo(snapshot) :
+                              (id == 1 ? fetchWttr(snapshot) : fetchMetNo(snapshot));
           ok = fetched && applyWeatherSnapshot(snapshot, providerNames[id]);
           hubAIRecordWeather(id, ok, millis() - started);
-          if (!ok) LOG_W("LOCAL AI: %s failed; another provider will be evaluated on the next cycle", providerNames[id]);
+          if (!ok) {
+            LOG_W("Weather provider %s failed; fallback will be evaluated on the next cycle",
+                  providerNames[id]);
+          }
+        } else if (id < 3) {
+          setWeatherText("Ожидание памяти для HTTPS", providerNames[id]);
+          LOG_W("Weather provider %s deferred: TLS reserve not met; free=%lu largest=%lu required=%lu/%lu",
+                providerNames[id], (unsigned long)freeHeap, (unsigned long)largestBlock,
+                (unsigned long)WEATHER_TLS_MIN_FREE_HEAP,
+                (unsigned long)WEATHER_TLS_MIN_LARGEST_BLOCK);
+          nextDelay = 60000UL;
         } else {
           setWeatherText("Ожидание резервного источника", "LOCAL AI");
           LOG_W("LOCAL AI: all weather providers are in cooldown");
+          nextDelay = 60000UL;
         }
-      } else {
-        const uint8_t id = (uint8_t)(mode - 1);
-        const uint32_t started = millis();
-        const bool fetched = id == 0 ? fetchOpenMeteo(snapshot) : (id == 1 ? fetchWttr(snapshot) : fetchMetNo(snapshot));
-        ok = fetched && applyWeatherSnapshot(snapshot, providerNames[id]);
-        hubAIRecordWeather(id, ok, millis() - started);
+
+        if (ok) {
+          nextDelay = WEATHER_INTERVAL_MS;
+        } else if (nextDelay == WEATHER_INTERVAL_MS) {
+          setWeatherText("Нет данных · LOCAL AI ищет резерв");
+          nextDelay = 60000UL;
+          LOG_ERR("LOCAL AI weather cycle failed; mode=%u", mode);
+        }
       }
-      if (ok) nextDelay=WEATHER_INTERVAL_MS;
-      else { setWeatherText("Нет данных · LOCAL AI ищет резерв"); nextDelay=60000UL; LOG_ERR("LOCAL AI weather cycle failed; mode=%u",mode); }
     }
+
     // Web request interrupts the wait and starts the next refresh immediately.
-    ulTaskNotifyTake(pdTRUE,pdMS_TO_TICKS(nextDelay));
+    ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(nextDelay));
   }
 }
 
@@ -6856,20 +6902,20 @@ static void serviceWeatherTaskStartup() {
   const uint32_t largestBlock = ESP.getMaxAllocHeap();
   if (WiFi.status() != WL_CONNECTED ||
       freeHeap < WEATHER_TASK_CREATE_MIN_FREE_HEAP ||
-      largestBlock < WEATHER_MIN_LARGEST_BLOCK) {
+      largestBlock < WEATHER_TASK_CREATE_MIN_LARGEST_BLOCK) {
     static uint32_t lastDeferredLogAt = 0;
     if (!lastDeferredLogAt || (uint32_t)(millis() - lastDeferredLogAt) >= 30000UL) {
       lastDeferredLogAt = millis();
       LOG_W("Weather task creation deferred: WiFi=%u free=%lu largest=%lu required=%lu/%lu",
             WiFi.status() == WL_CONNECTED ? 1U : 0U,
             (unsigned long)freeHeap, (unsigned long)largestBlock,
-            (unsigned long)WEATHER_TASK_CREATE_MIN_FREE_HEAP, (unsigned long)WEATHER_MIN_LARGEST_BLOCK);
+            (unsigned long)WEATHER_TASK_CREATE_MIN_FREE_HEAP, (unsigned long)WEATHER_TASK_CREATE_MIN_LARGEST_BLOCK);
     }
     weatherTaskNotBeforeAt = millis() + 30000UL;
     return;
   }
 
-  const BaseType_t created = xTaskCreatePinnedToCore(weatherTask, "hubWeather", 8192, nullptr, 1, &weatherTaskHandle, 0);
+  const BaseType_t created = xTaskCreatePinnedToCore(weatherTask, "hubWeather", 7168, nullptr, 1, &weatherTaskHandle, 0);
   if (created != pdPASS) {
     weatherTaskHandle = nullptr;
     weatherTaskNotBeforeAt = millis() + 30000UL;
