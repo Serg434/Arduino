@@ -4826,13 +4826,23 @@ static void drawNexusLayout() {
   else if (id == 29 || id == 30 || id == 31 || id == 33) accent = HUB_WHITE;
   else if (id == 6 || id == 18 || id == 21 || id == 32) accent = HUB_MINT;
 
-  const bool clockPage = (id == 1 || id == 34 || id == 35);
-  const bool weatherPage = (id == 2 || id == 6 || id == 18 || id == 21 || id == 32 || id == 33);
+  const bool clockPage = (id == 1 || id == 29 || id == 34 || id == 35);
+  const bool analogPage = (id == 34);
+  const bool weatherPage = (id == 2 || id == 6 || id == 18 || id == 32 || id == 33);
   const bool climatePage = (id == 3 || id == 19);
   const bool lightPage = (id == 5);
-  const bool systemPage = (id == 22 || id == 23 || id == 24 || id == 25 || id == 37 || id == 40 || id == 41);
-  const bool analogPage = (id == 34);
-  (void)analogPage;
+  const bool systemPage = (id == 22 || (id >= 36 && id <= 39) || id == 41);
+  const bool wifiPage = (id == 23);
+  const bool matterPage = (id == 24);
+  const bool mqttPage = (id == 25);
+  const bool terminalPage = (id == 9 || id == 31);
+  const bool orbitPage = (id == 8);
+  const bool lightClimatePage = (id == 20);
+  const bool lightWeatherPage = (id == 21);
+  const bool compactPage = (id == 14 || id == 15);
+  const bool largeDigitsPage = (id == 16 || id == 17);
+  const bool verticalPage = (id >= 26 && id <= 28);
+  const bool emptyPage = (id == 40);
 
   hubTFT.fillScreen(HUB_BG);
   hubTFT.setTextWrap(false);
@@ -4856,14 +4866,82 @@ static void drawNexusLayout() {
   if (clockPage) {
     hubTFT.setTextColor(HUB_MUTED); hubTFT.setTextSize(1);
     hubTFT.setCursor(left, 31); hubTFT.print("LOCAL TIME / YEKATERINBURG");
-    hubTFT.setTextColor(HUB_WHITE); hubTFT.setTextSize(3);
-    const int16_t tw = (int16_t)strlen(timeText.c_str()) * 18;
-    hubTFT.setCursor(max((int16_t)left, (int16_t)((w - tw) / 2)), landscape ? 48 : 65);
-    hubTFT.print(timeText);
+    if (analogPage) {
+      const int16_t cy = landscape ? 66 : 83;
+      const int16_t radius = landscape ? 34 : 43;
+      hubClockFace(w / 2, cy, radius);
+      hubTFT.setTextColor(HUB_WHITE); hubTFT.setTextSize(2);
+      hubTFT.setCursor((w - 60) / 2, landscape ? 104 : 132); hubTFT.print(timeText);
+    } else {
+      hubTFT.setTextColor(HUB_WHITE); hubTFT.setTextSize(3);
+      const int16_t tw = (int16_t)strlen(timeText.c_str()) * 18;
+      hubTFT.setCursor(max((int16_t)left, (int16_t)((w - tw) / 2)), landscape ? 48 : 65);
+      hubTFT.print(timeText);
+    }
     hubTFT.setTextColor(accent); hubTFT.setTextSize(1);
     hubTFT.setCursor((w - 60) / 2, landscape ? 81 : 103); hubTFT.print(dateText.substring(0, 10));
     hubTFT.drawFastHLine(left, h - 34, contentW, HUB_LINE);
     hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(left, h - 25); hubTFT.print("AMBIENT DISPLAY");
+  } else if (emptyPage) {
+    hubTFT.drawFastHLine(left, h / 2, contentW, HUB_LINE);
+    hubTFT.drawCircle(w / 2, h / 2 - 15, 11, HUB_LINE);
+    hubTFT.fillCircle(w / 2, h / 2 - 15, 3, accent);
+    hubTFT.setTextColor(HUB_MUTED); hubTFT.setTextSize(1);
+    hubTFT.setCursor((w - 66) / 2, h / 2 + 5); hubTFT.print("AMBIENT / IDLE");
+  } else if (wifiPage) {
+    hubTFT.setTextColor(HUB_MUTED); hubTFT.setTextSize(1);
+    hubTFT.setCursor(left, 31); hubTFT.print("NETWORK / WI-FI");
+    if (WiFi.status() == WL_CONNECTED) snprintf(value, sizeof(value), "%d dBm", WiFi.RSSI());
+    else strlcpy(value, "OFFLINE", sizeof(value));
+    hubTFT.setTextColor(HUB_WHITE); hubTFT.setTextSize(3); hubTFT.setCursor(left, 51); hubTFT.print(value);
+    hubTFT.setTextColor(accent); hubTFT.setTextSize(1); hubTFT.setCursor(left, 83); hubTFT.print("SIGNAL STRENGTH");
+    hubTFT.drawRoundRect(left, 99, contentW, 8, 4, HUB_LINE);
+    if (WiFi.status() == WL_CONNECTED) {
+      const int16_t fillW = (int16_t)(contentW - 4) * constrain((WiFi.RSSI() + 100) * 2, 0, 100) / 100;
+      if (fillW > 0) hubTFT.fillRoundRect(left + 2, 101, fillW, 4, 2, accent);
+    }
+    hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(left, 119); hubTFT.print("LOCAL ADDRESS");
+    hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(left, 133);
+    if (WiFi.status() == WL_CONNECTED) hubTFT.print(WiFi.localIP().toString()); else hubTFT.print("Not connected");
+  } else if (matterPage || mqttPage) {
+    hubTFT.setTextColor(HUB_MUTED); hubTFT.setTextSize(1);
+    hubTFT.setCursor(left, 31); hubTFT.print(matterPage ? "INTEGRATION / MATTER" : "INTEGRATION / MQTT");
+    const bool active = matterPage ? matterStarted : mqttConnectedSnapshot;
+    hubTFT.setTextColor(active ? accent : HUB_MUTED); hubTFT.setTextSize(3);
+    hubTFT.setCursor(left, 55); hubTFT.print(active ? "ACTIVE" : "OFF");
+    hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_MUTED);
+    hubTFT.setCursor(left, 93); hubTFT.print(matterPage ? "FABRIC / COMMISSIONING" : "BROKER / SESSION");
+    hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(left, 109);
+    if (matterPage) hubTFT.print(matterIsCommissioned() ? "COMMISSIONED" : "NOT COMMISSIONED");
+    else hubTFT.print(mqttConnectedSnapshot ? "CONNECTED" : "DISCONNECTED");
+    hubTFT.drawFastHLine(left, 128, contentW, HUB_LINE);
+    hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(left, 136); hubTFT.print("OPTIONAL SERVICE");
+  } else if (terminalPage) {
+    hubTFT.setTextColor(HUB_MINT); hubTFT.setTextSize(1);
+    hubTFT.setCursor(left, 31); hubTFT.print("GW / SYSTEM CONSOLE");
+    const char *labels[] = {"ROOM TEMP", "ROOM RH", "OUT TEMP", "WIFI RSSI"};
+    const int16_t ys[] = {52, 74, 96, 118};
+    for (uint8_t i = 0; i < 4; ++i) {
+      hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(left, ys[i]); hubTFT.print("> "); hubTFT.print(labels[i]);
+    }
+    hubTFT.setTextColor(HUB_WHITE);
+    hubTFT.setCursor(w - 56, 52); if (sensorValid) { hubTFT.print(indoorTempC, 1); hubTFT.print("C"); } else hubTFT.print("--.-");
+    hubTFT.setCursor(w - 42, 74); if (sensorValid) { hubTFT.print(indoorHumidity, 0); hubTFT.print("%"); } else hubTFT.print("--");
+    hubTFT.setCursor(w - 56, 96); if (weatherValid) { hubTFT.print(outdoorTempC, 1); hubTFT.print("C"); } else hubTFT.print("--.-");
+    hubTFT.setCursor(w - 56, 118); if (WiFi.status() == WL_CONNECTED) { hubTFT.print(WiFi.RSSI()); hubTFT.print("dB"); } else hubTFT.print("OFF");
+  } else if (orbitPage) {
+    hubTFT.setTextColor(HUB_MUTED); hubTFT.setTextSize(1); hubTFT.setCursor(left, 31); hubTFT.print("ORBIT / ROOM CLIMATE");
+    const int16_t cx = landscape ? w / 3 : w / 2, cy = landscape ? 70 : 83, radius = landscape ? 34 : 43;
+    hubTFT.drawCircle(cx, cy, radius, HUB_LINE); hubTFT.drawCircle(cx, cy, radius - 4, accent);
+    hubTFT.fillCircle(cx, cy, 2, accent);
+    hubTFT.setTextColor(HUB_WHITE); hubTFT.setTextSize(2);
+    hubTFT.setCursor(cx - 28, cy - 8); if (sensorValid) { hubTFT.print(indoorTempC, 1); } else hubTFT.print("--.-");
+    hubTFT.setTextColor(HUB_MINT); hubTFT.setTextSize(1); hubTFT.setCursor(cx - 13, cy + 12);
+    if (sensorValid) { hubTFT.print(indoorHumidity, 0); hubTFT.print("%"); } else hubTFT.print("--%");
+    if (landscape) {
+      hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(88, 52); hubTFT.print("OUTSIDE");
+      hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(88, 68); if (weatherValid) { hubTFT.print(outdoorTempC, 1); hubTFT.print("C"); } else hubTFT.print("--.-");
+    }
   } else if (weatherPage) {
     hubTFT.setTextColor(HUB_MUTED); hubTFT.setTextSize(1);
     hubTFT.setCursor(left, 31); hubTFT.print("OUTDOOR / LIVE CONDITIONS");
@@ -4893,6 +4971,54 @@ static void drawNexusLayout() {
       hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(w / 2 + 8, 89);
       if (weatherValid && !isnan(outdoorPressureHpa)) hubTFT.print(outdoorPressureHpa, 0); else hubTFT.print("--");
     }
+  } else if (lightClimatePage) {
+    hubTFT.setTextColor(HUB_MUTED); hubTFT.setTextSize(1);
+    hubTFT.setCursor(left, 31); hubTFT.print("LIGHT + CLIMATE");
+    hubTFT.setTextColor(ledState ? accent : HUB_MUTED); hubTFT.setTextSize(2);
+    hubTFT.setCursor(left, 49); hubTFT.print(ledState ? "LIGHT ON" : "LIGHT OFF");
+    hubTFT.setTextColor(HUB_WHITE); hubTFT.setTextSize(3); hubTFT.setCursor(left, 79);
+    if (sensorValid) { hubTFT.print(indoorTempC, 1); } else hubTFT.print("--.-");
+    hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_MINT); hubTFT.print(" C");
+    hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(left, 118); hubTFT.print("ROOM HUMIDITY");
+    hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(left, 132);
+    if (sensorValid) { hubTFT.print(indoorHumidity, 0); hubTFT.print("%"); } else hubTFT.print("--%");
+  } else if (compactPage) {
+    hubTFT.setTextColor(HUB_MUTED); hubTFT.setTextSize(1); hubTFT.setCursor(left, 31); hubTFT.print("QUICK VIEW / HOME");
+    hubTFT.setTextColor(HUB_WHITE); hubTFT.setTextSize(2); hubTFT.setCursor(left, 48); hubTFT.print(timeText);
+    hubTFT.drawRoundRect(left, 77, contentW, 27, 6, HUB_LINE);
+    hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(left + 7, 83); hubTFT.print("ROOM");
+    hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(left + 7, 94); if (sensorValid) { hubTFT.print(indoorTempC, 1); hubTFT.print("C"); } else hubTFT.print("--.-");
+    hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(w / 2 + 5, 83); hubTFT.print("OUTSIDE");
+    hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(w / 2 + 5, 94); if (weatherValid) { hubTFT.print(outdoorTempC, 1); hubTFT.print("C"); } else hubTFT.print("--.-");
+    hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(left, 119); hubTFT.print("HUMIDITY");
+    hubTFT.setTextColor(HUB_MINT); hubTFT.setCursor(left + 58, 119); if (sensorValid) { hubTFT.print(indoorHumidity, 0); hubTFT.print("%"); } else hubTFT.print("--%");
+  } else if (largeDigitsPage) {
+    hubTFT.setTextColor(HUB_MUTED); hubTFT.setTextSize(1); hubTFT.setCursor(left, 31); hubTFT.print(id == 16 ? "TEMPERATURE / LARGE" : "CLOCK / LARGE");
+    hubTFT.setTextColor(HUB_WHITE); hubTFT.setTextSize(3);
+    if (id == 16) { hubTFT.setCursor(left, 66); if (sensorValid) { hubTFT.print(indoorTempC, 1); } else hubTFT.print("--.-"); hubTFT.setTextColor(accent); hubTFT.print("C"); }
+    else { const int16_t tw = (int16_t)strlen(timeText.c_str()) * 18; hubTFT.setCursor(max((int16_t)left, (int16_t)((w - tw) / 2)), 66); hubTFT.print(timeText); }
+    hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(left, 112); hubTFT.print(dateText);
+  } else if (verticalPage) {
+    hubTFT.setTextColor(HUB_MUTED); hubTFT.setTextSize(1); hubTFT.setCursor(left, 31); hubTFT.print(id == 26 ? "VERTICAL / CLIMATE" : id == 27 ? "VERTICAL / WEATHER" : "VERTICAL / STATUS");
+    const char *a = id == 26 ? "ROOM" : id == 27 ? "OUTSIDE" : "WIFI";
+    hubTFT.setTextColor(accent); hubTFT.setCursor(left, 49); hubTFT.print(a);
+    hubTFT.setTextColor(HUB_WHITE); hubTFT.setTextSize(3); hubTFT.setCursor(left, 65);
+    if (id == 26 && sensorValid) hubTFT.print(indoorTempC, 1);
+    else if (id == 27 && weatherValid) hubTFT.print(outdoorTempC, 1);
+    else if (id == 28 && WiFi.status() == WL_CONNECTED) hubTFT.print(WiFi.RSSI());
+    else hubTFT.print("--");
+    hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(left, 105);
+    if (id == 26) { hubTFT.print("HUMIDITY "); if (sensorValid) hubTFT.print(indoorHumidity, 0); else hubTFT.print("--"); hubTFT.print("%"); }
+    else if (id == 27) { hubTFT.print("WIND "); if (weatherValid) hubTFT.print(outdoorWindSpeedKmh, 0); else hubTFT.print("--"); hubTFT.print(" KM/H"); }
+    else { hubTFT.print(WiFi.status() == WL_CONNECTED ? WiFi.localIP().toString() : "NO CONNECTION"); }
+  } else if (lightWeatherPage) {
+    hubTFT.setTextColor(HUB_MUTED); hubTFT.setTextSize(1); hubTFT.setCursor(left, 31); hubTFT.print("LIGHT + WEATHER");
+    hubTFT.setTextColor(ledState ? accent : HUB_MUTED); hubTFT.setTextSize(2); hubTFT.setCursor(left, 49); hubTFT.print(ledState ? "LIGHT ON" : "LIGHT OFF");
+    hubTFT.setTextColor(HUB_WHITE); hubTFT.setTextSize(3); hubTFT.setCursor(left, 81);
+    if (weatherValid) { hubTFT.print(outdoorTempC, 1); } else hubTFT.print("--.-");
+    hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_MINT); hubTFT.print(" C");
+    hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(left, 119); hubTFT.print("WIND");
+    hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(left + 38, 119); if (weatherValid) { hubTFT.print(outdoorWindSpeedKmh, 0); hubTFT.print(" KM/H"); } else hubTFT.print("--");
   } else if (climatePage) {
     hubTFT.setTextColor(HUB_MUTED); hubTFT.setTextSize(1);
     hubTFT.setCursor(left, 31); hubTFT.print("INDOOR / CLIMATE");
