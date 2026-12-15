@@ -380,6 +380,10 @@ static uint8_t hubAIAnomalyMask = 0;
 static float hubAITempMean = NAN, hubAIHumidityMean = NAN;
 static float hubAITempVariance = 1.0f, hubAIHumidityVariance = 16.0f;
 static uint16_t hubAISensorSamples = 0;
+// Consecutive, stable outliers are treated as a genuine climate shift rather
+// than being rejected forever. These candidates are transient and never stored.
+static float hubAIShiftTempCandidate = NAN, hubAIShiftHumidityCandidate = NAN;
+static uint8_t hubAIShiftFlags = 0, hubAIShiftStreak = 0;
 static uint32_t hubAILastPersistAt = 0;
 static uint32_t hubAILastPersistAttemptAt = 0;
 static portMUX_TYPE hubAIPersistMux = portMUX_INITIALIZER_UNLOCKED;
@@ -6740,34 +6744,135 @@ static void hubAISaveMemory(bool force = false) {
   }
 }
 
-static void hubAIObserveClimate(float temperature,float humidity){
-  if(!isfinite(temperature)||!isfinite(humidity)||temperature < -40.0f||temperature>80.0f||humidity<0.0f||humidity>100.0f){
-    portENTER_CRITICAL(&hubDataMux);hubAIAnomalyMask|=0x01;++hubAIAnomalyCount;portEXIT_CRITICAL(&hubDataMux);
-    LOG_W("LOCAL AI sensor anomaly: implausible sample T=%.1f RH=%.1f",temperature,humidity);return;
+static void hubAIObserveClimate(float temperature, float humidity) {
+  const bool valid = isfinite(temperature) && isfinite(humidity) &&
+                     temperature >= -40.0f && temperature <= 80.0f &&
+                     humidity >= 0.0f && humidity <= 100.0f;
+  if (!valid) {
+    portENTER_CRITICAL(&hubDataMux);
+    hubAIAnomalyMask |= 0x01;
+    if (hubAIAnomalyCount < UINT32_MAX) ++hubAIAnomalyCount;
+    hubAIShiftStreak = 0;
+    hubAIShiftFlags = 0;
+    hubAIShiftTempCandidate = NAN;
+    hubAIShiftHumidityCandidate = NAN;
+    portEXIT_CRITICAL(&hubDataMux);
+    LOG_W("LOCAL AI sensor anomaly: implausible sample T=%.1f RH=%.1f", temperature, humidity);
+    hubAISaveMemory(false);
+    return;
   }
-  bool anomaly=false;uint8_t flags=0;float dt=0,dh=0;portENTER_CRITICAL(&hubDataMux);
-  if(isnan(hubAITempMean)||isnan(hubAIHumidityMean)||hubAISensorSamples<4){
-    if(isnan(hubAITempMean))hubAITempMean=temperature;if(isnan(hubAIHumidityMean))hubAIHumidityMean=humidity;
-    hubAITempMean+=0.25f*(temperature-hubAITempMean);hubAIHumidityMean+=0.25f*(humidity-hubAIHumidityMean);
-    ++hubAISensorSamples;portEXIT_CRITICAL(&hubDataMux);return;
+
+  bool anomaly = false;
+  bool reanchored = false;
+  uint8_t flags = 0;
+  float deltaTemp = 0.0f;
+  float deltaHumidity = 0.0f;
+
+  portENTER_CRITICAL(&hubDataMux);
+  if (!isfinite(hubAITempMean) || !isfinite(hubAIHumidityMean) || hubAISensorSamples < 4) {
+    if (!isfinite(hubAITempMean)) hubAITempMean = temperature;
+    if (!isfinite(hubAIHumidityMean)) hubAIHumidityMean = humidity;
+    hubAITempMean += 0.25f * (temperature - hubAITempMean);
+    hubAIHumidityMean += 0.25f * (humidity - hubAIHumidityMean);
+    if (hubAISensorSamples < UINT16_MAX) ++hubAISensorSamples;
+    hubAIShiftStreak = 0;
+    hubAIShiftFlags = 0;
+    portEXIT_CRITICAL(&hubDataMux);
+    hubAISaveMemory(false);
+    return;
   }
-  dt=temperature-hubAITempMean;dh=humidity-hubAIHumidityMean;
-  const float tl=max(4.0f,4.5f*sqrtf(max(0.05f,hubAITempVariance))),hl=max(18.0f,4.5f*sqrtf(max(1.0f,hubAIHumidityVariance)));
-  if(fabsf(dt)>tl)flags|=0x02;if(fabsf(dh)>hl)flags|=0x04;hubAIAnomalyMask=flags;
-  if(flags){++hubAIAnomalyCount;anomaly=true;}else{
-    hubAITempMean+=0.08f*dt;hubAIHumidityMean+=0.08f*dh;hubAITempVariance=0.92f*hubAITempVariance+0.08f*dt*(temperature-hubAITempMean);
-    hubAIHumidityVariance=0.92f*hubAIHumidityVariance+0.08f*dh*(humidity-hubAIHumidityMean);
-    if(hubAITempVariance<0.05f)hubAITempVariance=0.05f;if(hubAIHumidityVariance<1.0f)hubAIHumidityVariance=1.0f;
+
+  deltaTemp = temperature - hubAITempMean;
+  deltaHumidity = humidity - hubAIHumidityMean;
+  const float tempLimit = max(4.0f, 4.5f * sqrtf(max(0.05f, hubAITempVariance)));
+  const float humidityLimit = max(18.0f, 4.5f * sqrtf(max(1.0f, hubAIHumidityVariance)));
+  if (fabsf(deltaTemp) > tempLimit) flags |= 0x02;
+  if (fabsf(deltaHumidity) > humidityLimit) flags |= 0x04;
+  hubAIAnomalyMask = flags;
+
+  if (flags) {
+    anomaly = true;
+    if (hubAIAnomalyCount < UINT32_MAX) ++hubAIAnomalyCount;
+
+    // Do not freeze the model forever when the room genuinely changes.
+    // Re-anchor only after eight consecutive, mutually consistent samples.
+    const bool candidateConsistent =
+      hubAIShiftFlags == flags &&
+      (!(flags & 0x02) || (isfinite(hubAIShiftTempCandidate) &&
+                           fabsf(temperature - hubAIShiftTempCandidate) <= 1.5f)) &&
+      (!(flags & 0x04) || (isfinite(hubAIShiftHumidityCandidate) &&
+                           fabsf(humidity - hubAIShiftHumidityCandidate) <= 5.0f));
+
+    if (!candidateConsistent) {
+      hubAIShiftFlags = flags;
+      hubAIShiftStreak = 1;
+      hubAIShiftTempCandidate = temperature;
+      hubAIShiftHumidityCandidate = humidity;
+    } else {
+      hubAIShiftTempCandidate += 0.25f * (temperature - hubAIShiftTempCandidate);
+      hubAIShiftHumidityCandidate += 0.25f * (humidity - hubAIShiftHumidityCandidate);
+      if (hubAIShiftStreak < 8) ++hubAIShiftStreak;
+    }
+
+    if (hubAIShiftStreak >= 8) {
+      if (flags & 0x02) {
+        hubAITempMean = hubAIShiftTempCandidate;
+        hubAITempVariance = 1.0f;
+      }
+      if (flags & 0x04) {
+        hubAIHumidityMean = hubAIShiftHumidityCandidate;
+        hubAIHumidityVariance = 16.0f;
+      }
+      hubAIAnomalyMask = 0;
+      hubAIShiftStreak = 0;
+      hubAIShiftFlags = 0;
+      hubAIShiftTempCandidate = NAN;
+      hubAIShiftHumidityCandidate = NAN;
+      reanchored = true;
+    }
+  } else {
+    hubAIShiftStreak = 0;
+    hubAIShiftFlags = 0;
+    hubAIShiftTempCandidate = NAN;
+    hubAIShiftHumidityCandidate = NAN;
+
+    hubAITempMean += 0.08f * deltaTemp;
+    hubAIHumidityMean += 0.08f * deltaHumidity;
+    hubAITempVariance = 0.92f * hubAITempVariance +
+                        0.08f * deltaTemp * (temperature - hubAITempMean);
+    hubAIHumidityVariance = 0.92f * hubAIHumidityVariance +
+                           0.08f * deltaHumidity * (humidity - hubAIHumidityMean);
+    if (hubAITempVariance < 0.05f) hubAITempVariance = 0.05f;
+    if (hubAIHumidityVariance < 1.0f) hubAIHumidityVariance = 1.0f;
   }
-  if(hubAISensorSamples<65535)++hubAISensorSamples;portEXIT_CRITICAL(&hubDataMux);
-  if(anomaly)LOG_W("LOCAL AI climate anomaly flags=0x%02X deltaT=%.1f deltaRH=%.1f",flags,dt,dh);hubAISaveMemory(false);
+
+  if (hubAISensorSamples < UINT16_MAX) ++hubAISensorSamples;
+  portEXIT_CRITICAL(&hubDataMux);
+
+  if (anomaly) {
+    LOG_W("LOCAL AI climate anomaly flags=0x%02X deltaT=%.1f deltaRH=%.1f",
+          flags, deltaTemp, deltaHumidity);
+  }
+  if (reanchored) {
+    LOG_W("LOCAL AI climate baseline re-anchored after 8 stable shifted samples");
+  }
+  hubAISaveMemory(false);
+}
+
+static uint32_t hubAIProviderCooldownRemainingMs(uint8_t id, uint32_t now) {
+  uint32_t lastAttempt = 0;
+  uint32_t cooldown = 0;
+  if (id == 0) { lastAttempt = weatherOpenMeteoLastAttemptAt; cooldown = 60000UL; }
+  else if (id == 1) { lastAttempt = weatherWttrLastAttemptAt; cooldown = WEATHER_WTTR_COOLDOWN_MS; }
+  else if (id == 2) { lastAttempt = weatherMetNoLastAttemptAt; cooldown = WEATHER_METNO_COOLDOWN_MS; }
+  else return UINT32_MAX;
+  if (!lastAttempt) return 0;
+  const uint32_t elapsed = (uint32_t)(now - lastAttempt);
+  return elapsed >= cooldown ? 0 : cooldown - elapsed;
 }
 
 static bool hubAIProviderCoolingDown(uint8_t id, uint32_t now) {
-  if (id == 0) return weatherOpenMeteoLastAttemptAt && (uint32_t)(now - weatherOpenMeteoLastAttemptAt) < 60000UL;
-  if (id == 1) return weatherWttrLastAttemptAt && (uint32_t)(now - weatherWttrLastAttemptAt) < WEATHER_WTTR_COOLDOWN_MS;
-  if (id == 2) return weatherMetNoLastAttemptAt && (uint32_t)(now - weatherMetNoLastAttemptAt) < WEATHER_METNO_COOLDOWN_MS;
-  return true;
+  return hubAIProviderCooldownRemainingMs(id, now) != 0;
 }
 
 static uint8_t hubAIChooseWeatherProvider(uint8_t attemptedMask) {
@@ -6843,25 +6948,54 @@ void weatherTask(void *parameter) {
         uint8_t id = 255;
 
         if (mode == 0) {
-          // In low-memory full-feature mode, select the native-HTTP provider.
-          // HTTPS providers are considered only when the heap reserve is safe.
-          id = canUseTls ? hubAIChooseWeatherProvider(0) : 1;
-          if (!canUseTls) {
-            LOG_B("Weather low-memory profile: wttr.in HTTP only; Matter/MQTT remain enabled");
+          if (canUseTls) {
+            id = hubAIChooseWeatherProvider(0);
+          } else {
+            // HTTP is the only safe transport in the current low-heap profile.
+            // If wttr.in is cooling down, wait; do not record a fake failure.
+            id = 1;
+            LOG_B("Weather low-memory profile: wttr.in HTTP only; free=%lu largest=%lu",
+                  (unsigned long)freeHeap, (unsigned long)largestBlock);
           }
         } else {
           id = (uint8_t)(mode - 1);
         }
 
+        if (id < 3) {
+          const uint32_t cooldownRemaining = hubAIProviderCooldownRemainingMs(id, millis());
+          if (cooldownRemaining) {
+            setWeatherText("Источник временно на паузе", providerNames[id]);
+            nextDelay = min(cooldownRemaining, 60000UL);
+            LOG_B("Weather provider %s cooldown: retry in %lu ms; no failure recorded",
+                  providerNames[id], (unsigned long)cooldownRemaining);
+            id = 255;
+          }
+        }
+
         if (id < 3 && (id == 1 || canUseTls)) {
           setWeatherText(mode == 0 ? "LOCAL AI" : "Источник", providerNames[id]);
+          LOG_B("Weather request start: provider=%s free=%lu largest=%lu",
+                providerNames[id], (unsigned long)ESP.getFreeHeap(),
+                (unsigned long)ESP.getMaxAllocHeap());
+          hubLogResourceSnapshot("weather-before-request");
+
           const uint32_t started = millis();
           const bool fetched = id == 0 ? fetchOpenMeteo(snapshot) :
                               (id == 1 ? fetchWttr(snapshot) : fetchMetNo(snapshot));
           ok = fetched && applyWeatherSnapshot(snapshot, providerNames[id]);
-          hubAIRecordWeather(id, ok, millis() - started);
+
+          const uint32_t elapsed = millis() - started;
+          hubLogResourceSnapshot("weather-after-request");
+
+          if (hubAILastWeatherError != HUB_AI_ERR_COOLDOWN) {
+            hubAIRecordWeather(id, ok, elapsed);
+          } else {
+            LOG_B("Weather provider %s skipped by cooldown; learning counters unchanged",
+                  providerNames[id]);
+          }
+
           if (!ok) {
-            LOG_W("Weather provider %s failed; fallback will be evaluated on the next cycle",
+            LOG_W("Weather provider %s failed; next eligible provider will be evaluated on the next cycle",
                   providerNames[id]);
           }
         } else if (id < 3) {
@@ -6871,15 +7005,15 @@ void weatherTask(void *parameter) {
                 (unsigned long)WEATHER_TLS_MIN_FREE_HEAP,
                 (unsigned long)WEATHER_TLS_MIN_LARGEST_BLOCK);
           nextDelay = 60000UL;
-        } else {
-          setWeatherText("Ожидание резервного источника", "LOCAL AI");
-          LOG_W("LOCAL AI: all weather providers are in cooldown");
+        } else if (nextDelay == WEATHER_INTERVAL_MS) {
+          setWeatherText("Ожидание доступного источника", "LOCAL AI");
+          LOG_W("LOCAL AI: no weather provider currently eligible");
           nextDelay = 60000UL;
         }
 
         if (ok) {
           nextDelay = WEATHER_INTERVAL_MS;
-        } else if (nextDelay == WEATHER_INTERVAL_MS) {
+        } else if (id < 3 && nextDelay == WEATHER_INTERVAL_MS) {
           setWeatherText("Нет данных · LOCAL AI ищет резерв");
           nextDelay = 60000UL;
           LOG_ERR("LOCAL AI weather cycle failed; mode=%u", mode);
@@ -6921,7 +7055,7 @@ static void serviceWeatherTaskStartup() {
     return;
   }
 
-  const BaseType_t created = xTaskCreatePinnedToCore(weatherTask, "hubWeather", 7168, nullptr, 1, &weatherTaskHandle, 0);
+  const BaseType_t created = xTaskCreatePinnedToCore(weatherTask, "hubWeather", 5120, nullptr, 1, &weatherTaskHandle, 0);
   if (created != pdPASS) {
     weatherTaskHandle = nullptr;
     weatherTaskNotBeforeAt = millis() + 30000UL;
