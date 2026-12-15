@@ -4924,12 +4924,14 @@ static void drawNexusLayout() {
     snprintf(value, sizeof(value), "%u KB", (unsigned)(freeHeap / 1024));
     hubTFT.setTextColor(HUB_WHITE); hubTFT.setTextSize(3); hubTFT.setCursor(left, 49); hubTFT.print(value);
     hubTFT.setTextSize(1); hubTFT.setTextColor(accent); hubTFT.setCursor(left, 78); hubTFT.print("FREE HEAP");
-    hubTFT.drawRoundRect(left, 94, contentW, 42, 7, HUB_LINE);
-    hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(left + 8, 102); hubTFT.print("LARGEST BLOCK");
+    const int16_t metricsY = landscape ? 82 : 94;
+    const int16_t metricsH = landscape ? 29 : 42;
+    hubTFT.drawRoundRect(left, metricsY, contentW, metricsH, 7, HUB_LINE);
+    hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(left + 8, metricsY + 6); hubTFT.print("LARGEST");
     snprintf(value, sizeof(value), "%u KB", (unsigned)(largest / 1024));
-    hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(left + 8, 117); hubTFT.print(value);
-    hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(w / 2 + 4, 102); hubTFT.print("WIFI RSSI");
-    hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(w / 2 + 4, 117);
+    hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(left + 8, metricsY + (landscape ? 18 : 23)); hubTFT.print(value);
+    hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(w / 2 + 4, metricsY + 6); hubTFT.print("WI-FI");
+    hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(w / 2 + 4, metricsY + (landscape ? 18 : 23));
     if (WiFi.status() == WL_CONNECTED) { hubTFT.print(WiFi.RSSI()); hubTFT.print(" dBm"); } else hubTFT.print("OFFLINE");
   } else {
     // The primary NEXUS composition: one dominant indoor reading, one outdoor
@@ -4961,7 +4963,9 @@ static void drawNexusLayout() {
 
   hubTFT.drawFastHLine(left, footerY - 5, contentW, HUB_LINE);
   hubTFT.setTextSize(1); hubTFT.setTextColor(accent);
-  hubTFT.setCursor(left, footerY); hubTFT.print(HUB_LAYOUT_NAMES[id < HUB_LAYOUT_COUNT ? id : 0]);
+  char layoutLabel[18];
+  strlcpy(layoutLabel, HUB_LAYOUT_NAMES[id < HUB_LAYOUT_COUNT ? id : 0], sizeof(layoutLabel));
+  hubTFT.setCursor(left, footerY); hubTFT.print(layoutLabel);
   hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(w - 26, footerY); hubTFT.print("GW");
 }
 
