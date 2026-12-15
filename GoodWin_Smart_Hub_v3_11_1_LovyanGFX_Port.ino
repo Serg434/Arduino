@@ -6433,7 +6433,9 @@ static void configureWeatherHttp(WiFiClientSecure &client, HTTPClient &https, co
   client.setTimeout(5000);
   https.setTimeout(5000);
   https.setConnectTimeout(5000);
-  https.setReuse(false);
+  // Each provider owns a one-shot client. Keep reuse enabled so HTTPClient
+  // preserves the socket we explicitly opened to the DNS-resolved IP below.
+  https.setReuse(true);
   https.setUserAgent(agent);
 }
 
@@ -6443,7 +6445,9 @@ static void configureWeatherHttp(WiFiClient &client, HTTPClient &http, const cha
   client.setTimeout(5000);
   http.setTimeout(5000);
   http.setConnectTimeout(5000);
-  http.setReuse(false);
+  // Each provider owns a one-shot client. Keep reuse enabled so HTTPClient
+  // preserves the socket we explicitly opened to the DNS-resolved IP below.
+  http.setReuse(true);
   http.setUserAgent(agent);
 }
 
