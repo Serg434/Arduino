@@ -6643,20 +6643,31 @@ static void hubAISaveMemory(bool force = false) {
     return;
   }
   bool ok = true;
-  ok = (p.putUInt("events", events) == 4) && ok;
-  ok = (p.putUInt("anoms", anomalies) == 4) && ok;
-  ok = (p.putUShort("samples", samples) == 2) && ok;
-  if (isfinite(tempMean)) ok = (p.putFloat("tmean", tempMean) == 4) && ok;
-  if (isfinite(humidityMean)) ok = (p.putFloat("hmean", humidityMean) == 4) && ok;
-  ok = (p.putFloat("tvar", tempVariance) == 4) && ok;
-  ok = (p.putFloat("hvar", humidityVariance) == 4) && ok;
+  if (p.getUInt("events", 0xFFFFFFFFUL) != events) ok = (p.putUInt("events", events) == 4) && ok;
+  if (p.getUInt("anoms", 0xFFFFFFFFUL) != anomalies) ok = (p.putUInt("anoms", anomalies) == 4) && ok;
+  if (p.getUShort("samples", 0xFFFF) != samples) ok = (p.putUShort("samples", samples) == 2) && ok;
+  if (isfinite(tempMean) && (!isfinite(p.getFloat("tmean", NAN)) ||
+      fabsf(p.getFloat("tmean", NAN) - tempMean) > 0.0001f))
+    ok = (p.putFloat("tmean", tempMean) == 4) && ok;
+  if (isfinite(humidityMean) && (!isfinite(p.getFloat("hmean", NAN)) ||
+      fabsf(p.getFloat("hmean", NAN) - humidityMean) > 0.0001f))
+    ok = (p.putFloat("hmean", humidityMean) == 4) && ok;
+  if (fabsf(p.getFloat("tvar", NAN) - tempVariance) > 0.0001f)
+    ok = (p.putFloat("tvar", tempVariance) == 4) && ok;
+  if (fabsf(p.getFloat("hvar", NAN) - humidityVariance) > 0.0001f)
+    ok = (p.putFloat("hvar", humidityVariance) == 4) && ok;
   for (uint8_t i = 0; i < 3; ++i) {
     char key[8];
-    snprintf(key, sizeof(key), "ok%u", i); ok = (p.putUShort(key, providers[i].success) == 2) && ok;
-    snprintf(key, sizeof(key), "bad%u", i); ok = (p.putUShort(key, providers[i].failure) == 2) && ok;
-    snprintf(key, sizeof(key), "lat%u", i); ok = (p.putUInt(key, providers[i].avgLatencyMs) == 4) && ok;
-    snprintf(key, sizeof(key), "st%u", i); ok = (p.putUChar(key, providers[i].failureStreak) == 1) && ok;
-    snprintf(key, sizeof(key), "err%u", i); ok = (p.putUChar(key, providers[i].lastErrorClass) == 1) && ok;
+    snprintf(key, sizeof(key), "ok%u", i);
+    if (p.getUShort(key, 0xFFFF) != providers[i].success) ok = (p.putUShort(key, providers[i].success) == 2) && ok;
+    snprintf(key, sizeof(key), "bad%u", i);
+    if (p.getUShort(key, 0xFFFF) != providers[i].failure) ok = (p.putUShort(key, providers[i].failure) == 2) && ok;
+    snprintf(key, sizeof(key), "lat%u", i);
+    if (p.getUInt(key, 0xFFFFFFFFUL) != providers[i].avgLatencyMs) ok = (p.putUInt(key, providers[i].avgLatencyMs) == 4) && ok;
+    snprintf(key, sizeof(key), "st%u", i);
+    if (p.getUChar(key, 0xFF) != providers[i].failureStreak) ok = (p.putUChar(key, providers[i].failureStreak) == 1) && ok;
+    snprintf(key, sizeof(key), "err%u", i);
+    if (p.getUChar(key, 0xFF) != providers[i].lastErrorClass) ok = (p.putUChar(key, providers[i].lastErrorClass) == 1) && ok;
   }
   p.end();
   if (ok) {
