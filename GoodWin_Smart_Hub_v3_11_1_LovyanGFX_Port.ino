@@ -1409,7 +1409,7 @@ body[data-theme="light"]{background:radial-gradient(ellipse at 10% 0%,#d4f1f8,tr
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 </style>
 </head>
-<body><div class="app"><header class="header"><div class="brand"><div class="logo">✦</div><div><div class="brand-name">GoodWin Smart Hub</div><div class="brand-sub">SMART HOME CONTROL · FIRMWARE 3.11.4 DEV</div></div></div><div class="header-tools"><a class="btn" href="/dashboard" style="text-decoration:none;display:inline-flex;align-items:center">◈ Dashboard</a><div class="theme-switch" aria-label="Тема интерфейса"><button type="button" id="themeAuto" title="Авто">A</button><button type="button" id="themeLight" title="Светлая">☼</button><button type="button" id="themeDark" title="Тёмная">☾</button></div><div class="connection"><span class="dot" id="connectionDot"></span><span id="connectionText">ONLINE</span></div></div></header><nav class="control-nav" aria-label="Разделы GoodWin">
+<body><div class="app"><header class="header"><div class="brand"><div class="logo">✦</div><div><div class="brand-name">GoodWin Smart Hub</div><div class="brand-sub">SMART HOME CONTROL · CONTROL PLANE · 3.12.0 DEV</div></div></div><div class="header-tools"><a class="btn" href="/dashboard" style="text-decoration:none;display:inline-flex;align-items:center">◈ Dashboard</a><div class="theme-switch" aria-label="Тема интерфейса"><button type="button" id="themeAuto" title="Авто">A</button><button type="button" id="themeLight" title="Светлая">☼</button><button type="button" id="themeDark" title="Тёмная">☾</button></div><div class="connection"><span class="dot" id="connectionDot"></span><span id="connectionText">ONLINE</span></div></div></header><nav class="control-nav" aria-label="Разделы GoodWin">
 <a href="#overview"><span>01</span> Обзор</a><a href="#lighting"><span>02</span> Свет</a>
 <a href="#display"><span>03</span> Дисплей</a><a href="#network"><span>04</span> Сеть</a>
 <a href="#integrations"><span>05</span> Интеграции</a><a href="#system"><span>06</span> Система</a></nav>
@@ -1786,7 +1786,7 @@ body:before{background-size:40px 40px;opacity:.72}.shell{max-width:1440px;paddin
 <article class="card span6"><div class="cardhead"><h2>РЕСУРСЫ ESP32</h2><span class="tag">HARDWARE</span></div><div class="twocol"><div class="mini"><small>Свободная память</small><b id="heap">—</b><div class="bar"><i id="heapBar"></i></div></div><div class="mini"><small>Крупнейший блок</small><b id="largest">—</b></div><div class="mini"><small>Минимум heap</small><b id="minHeap">—</b></div><div class="mini"><small>Температура чипа</small><b id="chipTemp">—</b></div><div class="mini"><small>Частота CPU</small><b id="cpu">—</b></div><div class="mini"><small>PSRAM</small><b id="psram">—</b></div></div></article>
 <article class="card span6"><div class="cardhead"><h2>ДИСПЛЕЙ И ПРОИЗВОДИТЕЛЬНОСТЬ</h2><span class="tag">TFT / RUNTIME</span></div><div class="twocol"><div class="mini"><small>Частота кадров</small><b id="fps">—</b></div><div class="mini"><small>Последний draw</small><b id="draw">—</b></div><div class="mini"><small>Среднее время draw</small><b id="drawAvg">—</b></div><div class="mini"><small>Максимум draw</small><b id="drawMax">—</b></div><div class="mini"><small>Время работы</small><b id="uptime">—</b></div><div class="mini"><small>Модель контроллера</small><b id="chip">—</b></div></div></article>
 <article class="card span12"><div class="cardhead"><h2>СИСТЕМНАЯ ИНФОРМАЦИЯ</h2><span class="tag" id="sysStatus">LIVE</span></div><div class="weathergrid"><div class="weatheritem"><small>Профиль платы</small><b id="board">—</b></div><div class="weatheritem"><small>Ядра</small><b id="cores">—</b></div><div class="weatheritem"><small>Flash</small><b id="flash">—</b></div><div class="weatheritem"><small>ESP-IDF</small><b id="sdk">—</b></div><div class="weatheritem"><small>Arduino Core</small><b id="core">—</b></div><div class="weatheritem"><small>Размер прошивки</small><b id="sketch">—</b></div></div></article>
-</section><footer class="footer"><span>GOODWIN SMART HUB · TELEMETRY</span><span>Автообновление · 3 секунды</span></footer></main>
+</section><footer class="footer"><span>GOODWIN SMART HUB · TELEMETRY</span><span>Автообновление · 5 секунд</span></footer></main>
 <script>
 const $=id=>document.getElementById(id),fmt=(v,n=1)=>v==null||!Number.isFinite(Number(v))?'—':Number(v).toFixed(n),kb=v=>v==null?'—':(Number(v)/1024).toFixed(1)+' KB',put=(id,v)=>$(id).textContent=v;
 function setBar(id,p){$(id).style.width=Math.max(0,Math.min(100,p))+'%'}
@@ -6199,13 +6199,13 @@ static void drawHubScreenSaverFrame() {
       // Restore the full canvas clip, then compose the chrome INTO this frame.
       // A single DMA transfer now contains animation, header and footer together.
       cv.clearClipRect();
-      static const char *SAVER_TITLES[32] = {
+      static const char *SAVER_TITLES[33] = {
         "", "CLOCK", "ORBIT DOT", "STARS", "RAIN", "SNOW", "CLOUDS", "INDOOR CLIMATE",
         "WAVE", "PULSE", "AURORA", "DNA / DOUBLE HELIX", "NEBULA DRIFT", "MATRIX RAIN",
         "COMET TRAILS", "FIREFLIES", "RADAR SWEEP", "PLANETARY ORBIT", "EQUALIZER",
         "PRISM TUNNEL", "FRACTAL BLOOM", "STAR WARP", "MYSTIFY / WINDOWS 95", "STARFIELD SIMULATION",
         "3D PIPES CLASSIC", "3D MAZE CLASSIC", "UE5 / NEON RIFT", "PLASMA FIELD", "LAVA LAMP",
-        "VORTEX TUNNEL", "RAIN ON GLASS", "PIXEL FIRE"
+        "VORTEX TUNNEL", "RAIN ON GLASS", "PIXEL FIRE", "ORBITAL CLOCK"
       };
       cv.fillRect(0, 0, w, 23, HUB_BG);
       cv.fillRect(0, h - 21, w, 21, HUB_BG);
@@ -6500,7 +6500,7 @@ static bool fetchOpenMeteo(WeatherSnapshot &v) {
 
   WiFiClientSecure client;
   HTTPClient https;
-  configureWeatherHttp(client, https, "GoodWinSmartHub/3.11.6 (+https://github.com/Serg434/Arduino; admin@goodwin.cloud)");
+  configureWeatherHttp(client, https, "GoodWinSmartHub/3.12.0 (+https://github.com/Serg434/Arduino; admin@goodwin.cloud)");
   String url = "https://api.open-meteo.com/v1/forecast?latitude=" + String(WEATHER_LAT, 6) +
     "&longitude=" + String(WEATHER_LON, 6) +
     "&current=temperature_2m,relative_humidity_2m,apparent_temperature,surface_pressure,wind_speed_10m,wind_direction_10m,cloud_cover,uv_index,precipitation,weather_code" +
@@ -6594,7 +6594,7 @@ static bool fetchWttr(WeatherSnapshot &v) {
   WiFiClient client;
   HTTPClient http;
   configureWeatherHttp(client, http,
-    "GoodWinSmartHub/3.11.6 (+https://github.com/Serg434/Arduino; admin@goodwin.cloud)");
+    "GoodWinSmartHub/3.12.0 (+https://github.com/Serg434/Arduino; admin@goodwin.cloud)");
   String url = "http://wttr.in/" + String(WEATHER_LAT, 4) + "," + String(WEATHER_LON, 4) + "?format=j1";
   if (!http.begin(client, url)) {
     hubAILastWeatherError = HUB_AI_ERR_TRANSPORT;
@@ -6665,7 +6665,7 @@ static bool fetchMetNo(WeatherSnapshot &v) {
   WiFiClientSecure client;
   HTTPClient https;
   // MET Norway requires a unique identifying User-Agent. The project URL is the identifier.
-  configureWeatherHttp(client, https, "GoodWinSmartHub/3.11.6 (+https://github.com/Serg434/Arduino; admin@goodwin.cloud)");
+  configureWeatherHttp(client, https, "GoodWinSmartHub/3.12.0 (+https://github.com/Serg434/Arduino; admin@goodwin.cloud)");
   const char *responseHeaders[] = { "X-ErrorClass" };
   https.collectHeaders(responseHeaders, 1);
   String url = "https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=" +
