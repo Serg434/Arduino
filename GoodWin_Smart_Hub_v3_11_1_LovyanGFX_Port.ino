@@ -6430,6 +6430,7 @@ static void configureWeatherHttp(WiFiClientSecure &client, HTTPClient &https, co
   // server certificate instead of accepting arbitrary TLS peers.
   client.useBuiltinCACertBundle();
   client.setHandshakeTimeout(5);
+  client.setConnectionTimeout(5000);
   client.setTimeout(5000);
   https.setTimeout(5000);
   https.setConnectTimeout(5000);
@@ -6442,6 +6443,7 @@ static void configureWeatherHttp(WiFiClientSecure &client, HTTPClient &https, co
 static void configureWeatherHttp(WiFiClient &client, HTTPClient &http, const char *agent) {
   // wttr.in supports native HTTP. This path avoids TLS allocations when Matter
   // and MQTT are active and the ESP32 has no PSRAM.
+  client.setConnectionTimeout(5000);
   client.setTimeout(5000);
   http.setTimeout(5000);
   http.setConnectTimeout(5000);
