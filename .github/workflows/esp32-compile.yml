@@ -7,6 +7,7 @@ on:
       - feature/async-mqtt-dashboard-452448b
       - fix/mqtt-discovery-json-guard
       - fix/wifi-softap-init-6419b6b
+      - refactor/goodwin-control-plane
   pull_request:
     branches:
       - dev/lovyangfx-tft-port
