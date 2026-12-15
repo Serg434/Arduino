@@ -5724,6 +5724,8 @@ void hubMarkActivity() {
 
 static void hubInvalidateValueCache();
 
+static uint16_t hubSaverAccentColor();
+
 static void initHubScreenSaver() {
   const int16_t w = hubDisplay.width();
   const int16_t h = hubDisplay.height();
