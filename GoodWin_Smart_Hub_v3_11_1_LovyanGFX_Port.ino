@@ -2133,7 +2133,7 @@ static bool mqttBuildTopicFixed(char *out, size_t outSize, const char *suffix) {
 static bool mqttJsonAppendDevice(MqttJsonWriter &json, bool &first) {
   return json.beginField(first, "device") &&
     json.raw("{\"identifiers\":[\"GW-ESP32-001\"],\"name\":\"GoodWin Smart Hub\","
-             "\"manufacturer\":\"GoodWin\",\"model\":\"ESP32 Smart Hub\",\"sw_version\":\"3.11.0\"}");
+             "\"manufacturer\":\"GoodWin\",\"model\":\"ESP32 Smart Hub\",\"sw_version\":\"3.11.6-dev\"}");
 }
 
 static void mqttDiscoveryReportFailure(const char *entity, const char *stage, const char *reason,
@@ -4775,7 +4775,7 @@ static void drawNexusDisplayScene(int16_t w, int16_t h, bool landscape) {
     hubTFT.print(online ? "NETWORK ONLINE" : "NETWORK OFFLINE");
     hubTFT.setTextColor(lightOn ? HUB_YELLOW : HUB_MUTED);
     hubTFT.setCursor(w - 61, 117);
-    hubTFT.printf("LIGHT %u%%", lightOn ? brightnessPercent : 0);
+    hubTFT.printf("LIGHT %u%%", (unsigned)(lightOn ? brightnessPercent : 0));
     return;
   }
 
@@ -4818,7 +4818,7 @@ static void drawNexusDisplayScene(int16_t w, int16_t h, bool landscape) {
   if (weatherValid) hubTFT.printf("%.1fC", outdoorTempC); else hubTFT.print("--.-C");
   hubTFT.setTextSize(1);
   hubTFT.setTextColor(HUB_CYAN);
-  hubTFT.setCursor(85, 127);
+  hubTFT.setCursor(96, 127);
   if (weatherValid) hubTFT.printf("W%.0f", outdoorWindSpeedKmh); else hubTFT.print("WAIT");
 
   hubTFT.drawFastHLine(7, 147, w - 14, line);
