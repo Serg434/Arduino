@@ -48,6 +48,28 @@ jobs:
           mkdir -p /tmp/GoodWinSmartHub
           cp GoodWin_Smart_Hub_v3_11_1_LovyanGFX_Port.ino /tmp/GoodWinSmartHub/GoodWinSmartHub.ino
 
+      - name: Validate embedded web UI JavaScript
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          source = Path("GoodWin_Smart_Hub_v3_11_1_LovyanGFX_Port.ino").read_text(encoding="utf-8")
+          for name in ("INDEX_HTML", "DASHBOARD_HTML"):
+              pattern = rf'const char {name}\[\] PROGMEM = R"rawliteral\((.*?)\)rawliteral";'
+              match = re.search(pattern, source, re.S)
+              if not match:
+                  raise SystemExit(f"Could not extract {name}")
+              scripts = re.findall(r'<script\b[^>]*>(.*?)</script\s*>', match.group(1), re.I | re.S)
+              if not scripts:
+                  raise SystemExit(f"No JavaScript found in {name}")
+              for index, script in enumerate(scripts):
+                  Path(f"/tmp/{name}_{index}.js").write_text(script, encoding="utf-8")
+                  print(f"Extracted {name} script {index}: {len(script)} characters")
+          PY
+          for script in /tmp/INDEX_HTML_*.js /tmp/DASHBOARD_HTML_*.js; do
+            node --check "$script"
+          done
+
       - name: Compile for ESP32 Dev Module (Huge APP 3 MB partition)
         run: |
           mkdir -p /tmp/GoodWinBuild
@@ -61,7 +83,7 @@ jobs:
             echo "ArduinoJson=7.4.3"
             echo "PsychicHttp=3.1.2"
             echo "---- SHA256 ----"
-            sha256sum /tmp/GoodWinBuild/*
+            for file in /tmp/GoodWinBuild/*.bin /tmp/GoodWinBuild/*.elf; do [ -f "$file" ] && sha256sum "$file"; done
           } > /tmp/GoodWinBuild/BUILD-METADATA.txt
 
       - name: Upload reproducible firmware build
