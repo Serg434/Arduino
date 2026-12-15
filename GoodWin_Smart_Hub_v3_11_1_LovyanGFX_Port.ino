@@ -380,6 +380,7 @@ static float hubAITempVariance = 1.0f, hubAIHumidityVariance = 16.0f;
 static uint16_t hubAISensorSamples = 0;
 static uint32_t hubAILastPersistAt = 0;
 static uint32_t hubAILastPersistAttemptAt = 0;
+static portMUX_TYPE hubAIPersistMux = portMUX_INITIALIZER_UNLOCKED;
 static constexpr uint32_t WEATHER_WTTR_COOLDOWN_MS = 10UL * 60UL * 1000UL;
 static constexpr uint32_t WEATHER_METNO_COOLDOWN_MS = 30UL * 60UL * 1000UL;
 static uint8_t hubTestFpsTarget = 20;
@@ -6602,11 +6603,21 @@ static void hubAILoadMemory() {
 
 static void hubAISaveMemory(bool force = false) {
   const uint32_t now = millis();
-  if (!force && (uint32_t)(now - hubAILastPersistAt) < 10UL * 60UL * 1000UL) return;
-  // A failed write must be retried, but not on every sensor sample.
-  if (!force && hubAILastPersistAttemptAt &&
-      (uint32_t)(now - hubAILastPersistAttemptAt) < NVS_RETRY_INTERVAL_MS) return;
-  hubAILastPersistAttemptAt = now;
+  // Serialize scheduling across the sensor and weather tasks without
+  // holding a lock during NVS/Flash operations.
+  bool mayPersist = true;
+  portENTER_CRITICAL(&hubAIPersistMux);
+  if (!force && (uint32_t)(now - hubAILastPersistAt) < 10UL * 60UL * 1000UL) {
+    mayPersist = false;
+  } else if (!force && hubAILastPersistAttemptAt &&
+             (uint32_t)(now - hubAILastPersistAttemptAt) < NVS_RETRY_INTERVAL_MS) {
+    mayPersist = false;
+  } else {
+    hubAILastPersistAttemptAt = now;
+  }
+  if (force) hubAILastPersistAttemptAt = now;
+  portEXIT_CRITICAL(&hubAIPersistMux);
+  if (!mayPersist) return;
 
   // The climate model is updated by the main task while weather learning runs
   // in its worker. Copy a coherent snapshot quickly; never hold the spinlock
@@ -6648,8 +6659,13 @@ static void hubAISaveMemory(bool force = false) {
     snprintf(key, sizeof(key), "err%u", i); ok = (p.putUChar(key, providers[i].lastErrorClass) == 1) && ok;
   }
   p.end();
-  if (ok) hubAILastPersistAt = now;
-  else LOG_ERR("LOCAL AI NVS write incomplete; retry will occur after backoff");
+  if (ok) {
+    portENTER_CRITICAL(&hubAIPersistMux);
+    hubAILastPersistAt = now;
+    portEXIT_CRITICAL(&hubAIPersistMux);
+  } else {
+    LOG_ERR("LOCAL AI NVS write incomplete; retry will occur after backoff");
+  }
 }
 
 static void hubAIObserveClimate(float temperature,float humidity){
