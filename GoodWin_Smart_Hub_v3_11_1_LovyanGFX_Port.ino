@@ -6397,14 +6397,17 @@ void updateSmartHub() {
 
   // The default Atmosphere layout uses small atomic value patches. A full
   // off-screen scene is reserved for structural changes and layout transitions.
-  const hasLiveChanges = hubClockDirty || hubSensorDirty || hubWeatherDirty || hubLightDirty;
+  const bool hasLiveChanges = hubClockDirty || hubSensorDirty || hubWeatherDirty || hubLightDirty;
   if (hasLiveChanges && !hubDisplayDirty && hubLayoutId == 0 &&
       !hubSaverActive && hubDisplayEnabled) {
     if (hubClockDirty) drawDashboardClockPartial();
     if (hubSensorDirty) drawLayoutSensorPartial();
     if (hubWeatherDirty) drawLayoutWeatherPartial();
     if (hubLightDirty) drawLayoutLightPartial();
-    hubClockDirty = hubSensorDirty = hubWeatherDirty = hubLightDirty = false;
+    hubClockDirty = false;
+    hubSensorDirty = false;
+    hubWeatherDirty = false;
+    hubLightDirty = false;
     lastTftDrawAt = now;
     recordTftFrame();
     return;
