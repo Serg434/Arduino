@@ -429,18 +429,59 @@ static const char *WIFI_HOSTNAME = "goodwin-smart-hub"; // DHCP hostname shown b
 // CHANGE THIS before enabling OTA on a real network.
 static const char *OTA_PASSWORD = "CHANGE_ME_GW_OTA_2026";
 
+static bool goodwinOtaPasswordConfigured() {
+  return OTA_PASSWORD && OTA_PASSWORD[0] &&
+         strcmp(OTA_PASSWORD, "CHANGE_ME_GW_OTA_2026") != 0 &&
+         strlen(OTA_PASSWORD) >= 10;
+}
+
 // ---------- Home Assistant MQTT ----------
 // MQTT settings are configured in the web interface and stored in Preferences.
 static constexpr uint16_t MQTT_DEFAULT_PORT = 1883;
 static const char *MQTT_DEFAULT_ROOT = "goodwin/GW-ESP32-001";
 
-// PsychicHttp compatibility adapter. ENABLE_ASYNC remains disabled: callbacks
-// execute serially in the HTTPD task; network I/O is no longer part of loop().
+// HTTP diagnostics are updated by the single ESP-IDF HTTPD task.
+// Keep this telemetry allocation-free; the HTTPD task serializes route callbacks.
+struct GoodWinHttpDiagnostics {
+  uint32_t requests = 0;
+  uint32_t lastRequestMs = 0;
+  uint32_t maxRequestMs = 0;
+  uint32_t slowRequests = 0;
+  uint32_t responseErrors = 0;
+};
+static GoodWinHttpDiagnostics goodwinHttpDiagnostics;
+
+// PsychicHttp callbacks run in the HTTPD task; they may build bounded responses
+// but must not perform hardware control or long network operations.
 class GoodWinPsychicWebServer {
   using Handler=void(*)();
   PsychicHttpServer _http;
   PsychicRequest *_request=nullptr;
   PsychicResponse *_response=nullptr;
+  esp_err_t _requestError=ESP_OK;
+  uint32_t _requestStartedAt=0;
+  void beginRequest(PsychicRequest *req,PsychicResponse *res){
+    _request=req;_response=res;_requestError=ESP_OK;
+    ++goodwinHttpDiagnostics.requests;
+    _requestStartedAt=millis();
+  }
+  esp_err_t recordResponseResult(esp_err_t err){
+    if(err!=ESP_OK){++goodwinHttpDiagnostics.responseErrors;_requestError=err;}
+    return err;
+  }
+  esp_err_t endRequest(){
+    const uint32_t elapsed=(uint32_t)(millis()-_requestStartedAt);
+    goodwinHttpDiagnostics.lastRequestMs=elapsed;
+    if(elapsed>goodwinHttpDiagnostics.maxRequestMs)goodwinHttpDiagnostics.maxRequestMs=elapsed;
+    if(elapsed>=1000UL){
+      ++goodwinHttpDiagnostics.slowRequests;
+      LOG_ERR("HTTP slow request: method=%u elapsed=%lu ms",
+        (unsigned)(_request?_request->method():HTTP_GET),(unsigned long)elapsed);
+    }
+    const esp_err_t result=_requestError;
+    _request=nullptr;_response=nullptr;_requestError=ESP_OK;
+    return result;
+  }
 public:
   explicit GoodWinPsychicWebServer(uint16_t port):_http(port){}
   void configure(){
@@ -453,18 +494,29 @@ public:
   }
   void on(const char *uri,int method,Handler handler){
     _http.on(uri,method,[this,handler](PsychicRequest *req,PsychicResponse *res)->esp_err_t{
-      _request=req;_response=res;if(handler)handler();_request=nullptr;_response=nullptr;return ESP_OK;
+      beginRequest(req,res);
+      if(handler) handler();
+      else send(500,"text/plain; charset=utf-8","HTTP handler unavailable");
+      return endRequest();
     });
   }
   void onNotFound(std::function<void()> handler){
     _http.onNotFound([this,handler](PsychicRequest *req,PsychicResponse *res)->esp_err_t{
-      _request=req;_response=res;if(handler)handler();_request=nullptr;_response=nullptr;return ESP_OK;
+      beginRequest(req,res);
+      if(handler) handler();
+      else send(404,"text/plain; charset=utf-8","Not found");
+      return endRequest();
     });
   }
   bool isConnected(){return _http.isConnected();}
   bool isRunning(){return _http.isRunning();}
   bool begin(){return _http.begin()==ESP_OK;}
   uint16_t stackSize()const{return (uint16_t)_http.config.stack_size;}
+  uint32_t requestCount()const{return goodwinHttpDiagnostics.requests;}
+  uint32_t lastRequestMs()const{return goodwinHttpDiagnostics.lastRequestMs;}
+  uint32_t maxRequestMs()const{return goodwinHttpDiagnostics.maxRequestMs;}
+  uint32_t slowRequestCount()const{return goodwinHttpDiagnostics.slowRequests;}
+  uint32_t responseErrorCount()const{return goodwinHttpDiagnostics.responseErrors;}
   http_method method()const{return _request?_request->method():HTTP_GET;}
   bool hasArg(const char *name){if(!_request||!name)return false;_request->loadParams();return _request->hasParam(name);}
   String arg(const char *name){
@@ -472,13 +524,18 @@ public:
     PsychicWebParameter *p=_request->getParam(name);return p?p->value():String();
   }
   void sendHeader(const char *name,const char *value){if(_response&&name&&value)_response->addHeader(name,value);}
-  void send(int code,const char *type,const char *body){if(_response)_response->send(code,type,body?body:"");}
-  void send(int code,const char *type,const String &body){if(_response)_response->send(code,type,body.c_str());}
-  void send_P(int code,const char *type,const char *body){
-    // Stream large PROGMEM pages in bounded chunks instead of one 90+ KB
-    // synchronous send. This keeps the HTTPD task responsive and avoids
-    // requiring one large contiguous response operation on no-PSRAM ESP32.
-    if(!_response||!body)return;
+  esp_err_t send(int code,const char *type,const char *body){
+    if(!_response)return ESP_FAIL;
+    return recordResponseResult(_response->send(code,type,body?body:""));
+  }
+  esp_err_t send(int code,const char *type,const String &body){
+    if(!_response)return ESP_FAIL;
+    return recordResponseResult(_response->send(code,type,body.c_str()));
+  }
+  esp_err_t send_P(int code,const char *type,const char *body){
+    // Chunking bounds transient response memory, but remains synchronous in
+    // the HTTPD callback and therefore does not make the route asynchronous.
+    if(!_response||!body)return ESP_FAIL;
     _response->setCode(code);
     _response->setContentType(type?type:"text/html");
     _response->sendHeaders();
@@ -491,13 +548,11 @@ public:
       if(err!=ESP_OK){
         LOG_ERR("HTTP PROGMEM chunk send failed: offset=%lu/%lu err=%s",
           (unsigned long)offset,(unsigned long)totalLength,esp_err_to_name(err));
-        return;
+        return recordResponseResult(err);
       }
       offset+=chunkLength;
     }
-    const esp_err_t finishErr=_response->finishChunking();
-    if(finishErr!=ESP_OK)
-      LOG_ERR("HTTP PROGMEM response finalization failed: err=%s",esp_err_to_name(finishErr));
+    return recordResponseResult(_response->finishChunking());
   }
 };
 
@@ -2963,7 +3018,12 @@ void handleSystemMetrics() {
   json += "\"tftDrawUs\":" + String(hubTestDrawUsLast) + ",";
   json += "\"tftDrawAvgUs\":" + String(hubTestDrawUsAvg) + ",";
   json += "\"tftDrawMaxUs\":" + String(hubTestDrawUsMax) + ",";
-  json += "\"tftPhase\":" + String(hubTestPhase) + "}";
+  json += "\"tftPhase\":" + String(hubTestPhase) + ",";
+  json += "\"httpRequests\":" + String(server.requestCount()) + ",";
+  json += "\"httpLastRequestMs\":" + String(server.lastRequestMs()) + ",";
+  json += "\"httpMaxRequestMs\":" + String(server.maxRequestMs()) + ",";
+  json += "\"httpSlowRequests\":" + String(server.slowRequestCount()) + ",";
+  json += "\"httpResponseErrors\":" + String(server.responseErrorCount()) + "}";
   server.send(200, "application/json; charset=utf-8", json);
 }
 
@@ -3317,7 +3377,7 @@ void startConnectedServices() {
   } else {
     LOG_ERR("mDNS startup failed");
   }
-  if (String(OTA_PASSWORD) != "CHANGE_ME_GW_OTA_2026" && strlen(OTA_PASSWORD) >= 10) {
+  if (goodwinOtaPasswordConfigured()) {
     ArduinoOTA.setHostname(MDNS_HOSTNAME);
     ArduinoOTA.setPassword(OTA_PASSWORD);
     ArduinoOTA.begin();
@@ -3534,18 +3594,20 @@ void factoryReset() {
   LOG_R("Factory reset requested");
   writeLED(false);
 
-  netPrefs.begin("netcfg", false);
-  netPrefs.clear();
-  netPrefs.end();
-
-  statePrefs.begin("ESPstate", false);
-  statePrefs.clear();
-  statePrefs.end();
-
-  Preferences mqttPrefs;
-  mqttPrefs.begin("mqttcfg", false);
-  mqttPrefs.clear();
-  mqttPrefs.end();
+  // Clear every application-owned namespace. Matter owns its separate
+  // commissioning storage and is decommissioned explicitly below.
+  const char *namespaces[] = {"netcfg", "ESPstate", "hubcfg", "hubai", "mqttcfg"};
+  for (const char *name : namespaces) {
+    Preferences prefs;
+    if (!prefs.begin(name, false)) {
+      LOG_ERR("Factory reset: cannot open NVS namespace '%s'", name);
+      continue;
+    }
+    const bool cleared = prefs.clear();
+    prefs.end();
+    if (!cleared) LOG_ERR("Factory reset: failed to clear NVS namespace '%s'", name);
+    else LOG_R("Factory reset: cleared NVS namespace '%s'", name);
+  }
 
   if (matterStarted) {
     LOG_R("Decommissioning Matter fabric");
@@ -6877,7 +6939,7 @@ void loop() {
     }
     displayPrefsPending = false;
   }
-  if (!portalMode && String(OTA_PASSWORD) != "CHANGE_ME_GW_OTA_2026" && strlen(OTA_PASSWORD) >= 10) ArduinoOTA.handle();
+  if (!portalMode && goodwinOtaPasswordConfigured()) ArduinoOTA.handle();
 
   if (restartPending && (int32_t)(millis() - restartAt) >= 0) {
     restartPending = false;
