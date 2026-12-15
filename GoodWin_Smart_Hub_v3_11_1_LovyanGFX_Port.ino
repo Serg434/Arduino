@@ -5011,7 +5011,7 @@ static void drawNexusLayout() {
     hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(left, 105);
     if (id == 26) { hubTFT.print("HUMIDITY "); if (sensorValid) hubTFT.print(indoorHumidity, 0); else hubTFT.print("--"); hubTFT.print("%"); }
     else if (id == 27) { hubTFT.print("WIND "); if (weatherValid) hubTFT.print(outdoorWindSpeedKmh, 0); else hubTFT.print("--"); hubTFT.print(" KM/H"); }
-    else { hubTFT.print(WiFi.status() == WL_CONNECTED ? WiFi.localIP().toString() : "NO CONNECTION"); }
+    else { if (WiFi.status() == WL_CONNECTED) hubTFT.print(WiFi.localIP().toString()); else hubTFT.print("NO CONNECTION"); }
   } else if (lightWeatherPage) {
     hubTFT.setTextColor(HUB_MUTED); hubTFT.setTextSize(1); hubTFT.setCursor(left, 31); hubTFT.print("LIGHT + WEATHER");
     hubTFT.setTextColor(ledState ? accent : HUB_MUTED); hubTFT.setTextSize(2); hubTFT.setCursor(left, 49); hubTFT.print(ledState ? "LIGHT ON" : "LIGHT OFF");
