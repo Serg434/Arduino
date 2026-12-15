@@ -6713,8 +6713,13 @@ static bool drawNexusLivePartials() {
 
   // The clock family can update without repainting the dial or background.
   if ((id == 1 || id == 29 || id == 35) && hubClockDirty) {
-    if (!landscape) drawValueBox((w - 90) / 2, 65, 90, 26, HUB_BG, HUB_WHITE, 3, timeText.c_str());
-    else drawValueBox((w - 90) / 2, 48, 90, 26, HUB_BG, HUB_WHITE, 3, timeText.c_str());
+    if (!landscape) {
+      drawValueBox((w - 90) / 2, 65, 90, 26, HUB_BG, HUB_WHITE, 3, timeText.c_str());
+      drawValueBox((w - 60) / 2, 103, 60, 10, HUB_BG, HUB_CYAN, 1, dateText.c_str());
+    } else {
+      drawValueBox((w - 90) / 2, 48, 90, 26, HUB_BG, HUB_WHITE, 3, timeText.c_str());
+      drawValueBox((w - 60) / 2, 81, 60, 10, HUB_BG, HUB_CYAN, 1, dateText.c_str());
+    }
     return true;
   }
 
@@ -6747,7 +6752,8 @@ static bool drawNexusLivePartials() {
       snprintf(value, sizeof(value), sensorValid ? "%.1f" : "--.-", sensorValid ? indoorTempC : 0.0f);
       drawValueBox(13, landscape ? 48 : 57, 82, 26, HUB_BG, HUB_WHITE, 3, value);
       snprintf(value, sizeof(value), sensorValid ? "%.0f%%" : "--%", sensorValid ? indoorHumidity : 0.0f);
-      drawValueBox(21, landscape ? 66 : 123, 48, 12, HUB_BG, HUB_MINT, 2, value);
+      drawValueBox(landscape ? (w / 2 + 8) : 21, landscape ? 64 : 123,
+                   landscape ? 48 : 48, 12, HUB_BG, HUB_MINT, 2, value);
     }
     return true;
   }
