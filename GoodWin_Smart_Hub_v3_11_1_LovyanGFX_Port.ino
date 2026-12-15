@@ -1409,6 +1409,75 @@ body[data-theme="light"]{background:radial-gradient(ellipse at 10% 0%,#d4f1f8,tr
 @media(max-width:650px){.app{padding:10px 11px 28px}.header{top:6px;padding:10px 11px;border-radius:16px}.brand-name{font-size:13px}.brand-sub{font-size:8px;letter-spacing:1px}.header-tools{gap:5px}.header-tools>.btn{padding:8px 9px;font-size:9px}.connection{padding:7px 8px;font-size:8px}.theme-switch button{width:24px;height:24px}.control-nav{top:67px;gap:5px}.control-nav a{padding:9px 11px;font-size:10px}.control-intro{display:block;padding:18px 3px 8px}.control-intro h1{font-size:27px}.intro-stamp{display:inline-flex;margin-top:12px}.grid-main{grid-template-columns:1fr}.side-status{grid-template-columns:1fr 1fr}.hub-climate-grid{grid-template-columns:1fr}.hub-weather-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.hub-controls,.integration-grid{grid-template-columns:1fr}.wifi-current{flex-wrap:wrap}.wifi-current .scan-button{width:100%}.wifi-form,.mqtt-form{grid-template-columns:1fr}.wifi-form button,.mqtt-form button{grid-column:auto}.system-monitor{grid-template-columns:1fr 1fr}.power-actions{flex-wrap:wrap}.power-actions .btn{flex:1}.footer{font-size:8px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 </style>
+<style>
+/* GOODWIN NEXUS — premium ambient interface */
+:root{color-scheme:dark;--bg:#080d0c;--panel:#111a17;--panel2:#0d1513;--line:#293b34;--text:#f1f3e9;--muted:#91a399;--accent:#d4ff70;--mint:#83dfc1;--violet:#b7a5ff;--danger:#ff7c82;--radius:18px}
+html{scroll-behavior:smooth;scroll-padding-top:132px}
+body{background:radial-gradient(ellipse at 12% -8%,#b5e66c12,transparent 32%),radial-gradient(ellipse at 92% 18%,#9a8bff0c,transparent 30%),linear-gradient(180deg,#080d0c,#0b1110 58%,#080d0c);color:var(--text);font-family:Inter,"SF Pro Display",ui-sans-serif,system-ui,sans-serif;letter-spacing:-.01em}
+body:before{background:linear-gradient(#d4ff7008 1px,transparent 1px),linear-gradient(90deg,#d4ff7008 1px,transparent 1px);background-size:48px 48px;mask-image:linear-gradient(#000,transparent 78%)}
+.app{max-width:1480px;padding:20px clamp(14px,3vw,42px) 48px}
+.header{top:8px;border:1px solid #35443b;background:#0b1210ed;border-radius:16px;box-shadow:0 12px 38px #0005;backdrop-filter:blur(22px);padding:11px 15px}
+.logo{border-radius:12px;background:var(--accent);color:#10170d;box-shadow:none;width:40px;height:40px;font-size:21px}
+.brand-name{font-size:15px;letter-spacing:-.5px;font-weight:760}.brand-sub{color:#819187;font-size:9px;letter-spacing:2px}
+.connection{border-color:#405248;background:#111b17;color:#c3d0c4;letter-spacing:.8px}
+.dot,.pulse-dot{background:var(--accent);box-shadow:0 0 0 4px #d4ff7018}
+.theme-switch{border-color:#34443a;background:#0c1411}.theme-switch button.active{background:var(--accent);color:#10170d}
+.control-nav{top:72px;background:linear-gradient(180deg,#080d0cf5 75%,transparent);padding:9px 0}
+.control-nav a{border:1px solid #2b3931;border-radius:10px;background:#0e1713;color:#aab8ad;padding:9px 13px}
+.control-nav a span{color:var(--accent)}.control-nav a:hover,.control-nav a:focus-visible{border-color:var(--accent);background:#18231b;color:#f3f5e9}
+.control-intro{padding:27px 4px 14px}.eyebrow,.view-heading>span{color:var(--accent);font-size:9px;letter-spacing:2.6px}
+.control-intro h1{font-size:clamp(28px,4vw,48px);font-weight:620;letter-spacing:-2.2px;line-height:1.02}
+.control-intro p,.view-heading p{color:#9aa99e;font-size:12px;line-height:1.65}
+.intro-stamp{border-color:#34443a;border-radius:9px;background:#101914;color:#a8b6a9}
+.view-panel{margin-top:30px}.view-heading{margin-bottom:13px}.view-heading h2{font-size:21px;font-weight:620;letter-spacing:-.8px}
+.card{border:1px solid #2c3b33;border-radius:18px;background:linear-gradient(145deg,#141e19f5,#0d1512f5);box-shadow:0 14px 38px #0003,inset 0 1px #ffffff08;backdrop-filter:blur(16px)}
+.card:after{display:none}.hero{background:radial-gradient(ellipse at 86% 12%,#d4ff7010,transparent 38%),linear-gradient(145deg,#18231b,#101813 70%);border-color:#45533d;padding:25px 27px}
+.hero .eyebrow{color:var(--accent)}.hero-icon{width:54px;height:54px;border-radius:15px;background:#d4ff7010;border:1px solid #d4ff7030;color:var(--accent);font-size:26px}
+.hero-icon.active{color:var(--accent);background:#d4ff7018;border-color:#d4ff7070;box-shadow:0 0 26px #d4ff7015;animation:none}
+.hero h1{font-weight:620;letter-spacing:-1.3px}.hero-description{color:#9aa99e}
+.side-status{gap:9px}.status-item{border:1px solid #2a3931;border-radius:12px;background:#0e1712;padding:13px}
+.status-label{color:#91a197;font-size:9px;letter-spacing:1px;text-transform:uppercase}.status-value{font-size:14px;font-weight:680;color:#f0f3e9}
+.section{padding:20px}.section-head h2{font-size:14px;font-weight:650;letter-spacing:-.35px}.section-head>span{color:#93a298}
+.climate-zone{border:1px solid #2c3b32;border-radius:14px;background:#101914}
+.hub-live .status-item{background:#0b130f;border-color:#29382f}
+.effect-tools{gap:12px}.effect-search,.field,input.field,select.field{border:1px solid #34443a;border-radius:10px;background:#0b130f;color:#eef2e8;min-height:42px}
+.field:focus,.effect-search:focus{border-color:var(--accent);box-shadow:0 0 0 3px #d4ff7018}
+.effect-filters{gap:6px}.filter-chip{border:1px solid #35443a;border-radius:8px;background:#101914;color:#aab7ac;padding:8px 11px}
+.filter-chip:hover{border-color:var(--accent);color:var(--text)}.filter-chip.active{background:var(--accent);color:#11180d;border-color:var(--accent);box-shadow:none;font-weight:750}
+.effects-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}
+.effect{min-height:104px;border:1px solid #2c3b32;border-radius:13px;background:linear-gradient(145deg,#17211b,#101713);box-shadow:none;padding:13px;transition:transform .18s,border-color .18s,background .18s}
+.effect:hover{transform:translateY(-2px);border-color:#839b6a;background:#1a261c;box-shadow:0 8px 20px #0003}
+.effect.active{border-color:var(--accent);background:linear-gradient(145deg,#28351f,#172017);box-shadow:inset 0 0 0 1px #d4ff7020}
+.effect.active:after{background:var(--accent);box-shadow:none}.effect-icon{filter:none;font-size:22px;color:var(--accent)}
+.effect.active .effect-icon{animation:none}.effect-name{font-size:11px;font-weight:700}.effect-description{font-size:9px;color:#91a197}
+.btn{border:1px solid #405046;border-radius:10px;background:#17211b;color:#e5ebe0;box-shadow:none;min-height:40px;font-size:11px}
+.btn:hover{border-color:var(--accent);transform:translateY(-1px);filter:none}.btn-primary{background:var(--accent);border-color:var(--accent);color:#11180d;box-shadow:none}
+.btn-danger{background:#2b1718;border-color:#6b393b;color:#ffb4b2}
+.dimmer{border:1px solid #34443a;border-radius:12px;background:#0d1711}.dimmer-head{color:#9aaa9e}.dimmer-value{background:none;color:var(--accent);-webkit-text-fill-color:var(--accent)}
+input[type=range],.dimmer input{accent-color:var(--accent);background:linear-gradient(90deg,#d4ff70,#83dfc1)}
+.dimmer input::-webkit-slider-thumb{border-color:var(--accent);box-shadow:0 0 0 4px #d4ff7018}
+.wifi-current{border:1px solid #35463a;border-radius:14px;background:#111b15;box-shadow:none}
+.wifi-orb{background:#d4ff7012;color:var(--accent);box-shadow:none;border:1px solid #d4ff7025}
+.network-item{border:1px solid #2e3e34;border-radius:10px;background:#0e1712}.network-item:hover,.network-item.selected{border-color:var(--accent);background:#18231a;box-shadow:none}
+.help details{border:1px solid #2d3c33;border-radius:11px;background:#0e1712}.help details[open]{border-color:#82996a;box-shadow:none}.help summary:after{color:var(--accent)}
+.help-box,.status-item,.pair-code{background:#0e1712;border-color:#2d3c33}.pair-code:hover{border-color:var(--accent);background:#172119}.pair-code strong{color:var(--accent)}
+.mqtt-enable{border-color:#34443a;background:#0e1712}.mqtt-enable input{accent-color:var(--accent)}
+.qr-wrap #qrcode{border-radius:10px}.toast{background:#18231b;border:1px solid #60734c;color:#f2f5e9;box-shadow:0 12px 35px #0008}
+.footer{color:#718077;letter-spacing:1.7px}
+@media(max-width:900px){.effects-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:700px){.app{padding:12px 12px 30px}.header{top:5px}.control-nav{top:67px}.control-intro{padding-top:20px}.control-intro h1{font-size:32px}.effects-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.hero{padding:20px}.section{padding:16px}}
+@media(max-width:430px){.effects-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.effect{min-height:96px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;scroll-behavior:auto!important;transition:none!important}}
+body[data-theme="light"]{--bg:#edf0e8;--text:#182019;--muted:#647166;color-scheme:light;background:linear-gradient(180deg,#f3f5ed,#e9eee5)}
+body[data-theme="light"] .header,body[data-theme="light"] .card,body[data-theme="light"] .section{background:#f8faf4;border-color:#d4ddcf;box-shadow:0 8px 24px #26351d0c}
+body[data-theme="light"] .control-nav{background:linear-gradient(180deg,#edf0e8f5 75%,transparent)}
+body[data-theme="light"] .control-nav a,body[data-theme="light"] .status-item,body[data-theme="light"] .effect,body[data-theme="light"] .field,body[data-theme="light"] .help details{background:#f2f5ed;border-color:#d5ded1;color:#20291f}
+body[data-theme="light"] .brand-name,body[data-theme="light"] .status-value,body[data-theme="light"] .section-head h2,body[data-theme="light"] .view-heading h2{color:#20291f}
+body[data-theme="light"] .hero{background:linear-gradient(145deg,#edf4df,#f9faf5)}
+body[data-theme="light"] .hero-description,body[data-theme="light"] .control-intro p{color:#657366}
+body[data-theme="light"] .btn{background:#e8eee1;color:#253021;border-color:#cad6c3}
+body[data-theme="light"] .btn-primary{background:#a9d94c;border-color:#a9d94c;color:#17210e}
+</style>
 </head>
 <body><div class="app"><header class="header"><div class="brand"><div class="logo">✦</div><div><div class="brand-name">GoodWin Smart Hub</div><div class="brand-sub">SMART HOME CONTROL · CONTROL PLANE · 3.12.0 DEV</div></div></div><div class="header-tools"><a class="btn" href="/dashboard" style="text-decoration:none;display:inline-flex;align-items:center">◈ Dashboard</a><div class="theme-switch" aria-label="Тема интерфейса"><button type="button" id="themeAuto" title="Авто">A</button><button type="button" id="themeLight" title="Светлая">☼</button><button type="button" id="themeDark" title="Тёмная">☾</button></div><div class="connection"><span class="dot" id="connectionDot"></span><span id="connectionText">ONLINE</span></div></div></header><nav class="control-nav" aria-label="Разделы GoodWin">
 <a href="#overview"><span>01</span> Обзор</a><a href="#lighting"><span>02</span> Свет</a>
@@ -1773,6 +1842,32 @@ body:before{background-size:40px 40px;opacity:.72}.shell{max-width:1440px;paddin
 .ring .value{stroke:#62e1ef}.bar{background:#263a53}.bar i{background:linear-gradient(90deg,#62e1ef,#8c92ff)}
 .footer{border-top:1px solid #263a52;margin-top:24px;padding-top:16px}
 @media(max-width:650px){.shell{padding:14px 12px 30px}.top{top:5px}.intro{padding-top:16px}.intro h1{font-size:30px}}
+
+/* GOODWIN NEXUS / SYSTEM ATLAS */
+:root{color-scheme:dark;--bg:#080d0c;--panel:#121b16;--panel2:#0d1511;--line:#2d3d33;--txt:#f0f3e9;--muted:#93a298;--accent:#d4ff70;--mint:#83dfc1;--violet:#b7a5ff;--green:#a9e77d;--amber:#f2c27d}
+body{background:radial-gradient(ellipse at 12% -10%,#d4ff7010,transparent 34%),radial-gradient(ellipse at 92% 5%,#b7a5ff0b,transparent 32%),linear-gradient(180deg,#080d0c,#0c1310 65%,#080d0c);color:var(--txt);font-family:Inter,"SF Pro Display",ui-sans-serif,system-ui,sans-serif}
+body:before{background:linear-gradient(#d4ff7007 1px,transparent 1px),linear-gradient(90deg,#d4ff7007 1px,transparent 1px);background-size:48px 48px;mask-image:linear-gradient(#000,transparent 80%)}
+.shell{max-width:1500px;padding:22px clamp(14px,3vw,42px) 44px}
+.top{top:8px;padding:11px 15px;border:1px solid #35443a;border-radius:15px;background:#0b1210ed;box-shadow:0 12px 36px #0005;backdrop-filter:blur(22px)}
+.logo{width:40px;height:40px;border-radius:12px;background:var(--accent);color:#11180d;box-shadow:none}
+.brand b{font-size:15px;letter-spacing:-.4px}.brand small{color:#87968a;letter-spacing:2px}
+.pill,.nav{border:1px solid #34443a;border-radius:9px;background:#101914;color:#b1beb1}.led{background:var(--accent);box-shadow:0 0 0 4px #d4ff7018}
+.intro{padding:26px 3px 14px}.eyebrow{color:var(--accent);letter-spacing:2.6px}.intro h1{font-size:clamp(30px,4.2vw,50px);font-weight:620;letter-spacing:-2.2px}
+.intro p{color:#9aa99e;line-height:1.6}.stamp{color:#91a095}
+.grid{gap:12px}.card{padding:19px;border:1px solid #2c3b32;border-radius:17px;background:linear-gradient(145deg,#141e18f5,#0d1511f5);box-shadow:0 12px 34px #0003,inset 0 1px #ffffff08;backdrop-filter:blur(14px)}
+.card:after{display:none}.cardhead h2{font-size:10px;letter-spacing:1.3px;color:#bdc9bc;font-weight:700}
+.tag{border:1px solid #39493d;border-radius:7px;background:#0e1712;color:#a7b59f}
+.metric{font-weight:640;letter-spacing:-1.8px}.unit{color:#a7b4a7}.sub{color:#91a095}
+.iconbox{border:1px solid #d4ff7022;border-radius:10px;background:#d4ff700d;color:var(--accent)}
+.ring .track{stroke:#2d4033}.ring .value{stroke:var(--accent)}
+.spark path{stroke:var(--mint)}.weatheritem,.mini,.bigstatus{border:1px solid #2a3a30;border-radius:11px;background:#0d1611}
+.weatheritem small,.mini small{color:#92a095}.weatheritem b,.mini b{color:#eef2e8;font-weight:650}
+.bar{background:#28382e}.bar i{background:linear-gradient(90deg,var(--accent),var(--mint))}
+.bigstatus .symbol{background:#d4ff7010;color:var(--accent)}
+.statusline{border-bottom:1px solid #243229;padding-bottom:8px}.statusline span{color:#93a196}.statusline b{color:#eaf0e5}
+.footer{border-top:1px solid #29382e;color:#718077;letter-spacing:1.4px;padding-top:15px}
+.nav:hover,.nav.active{border-color:var(--accent);background:#19231a;color:var(--accent)}
+@media(max-width:650px){.shell{padding:12px 12px 28px}.top{top:5px}.intro h1{font-size:32px}.card{padding:15px}}
 </style></head><body><main class="shell">
 <header class="top"><div class="brand"><div class="logo">✦</div><div><b>GoodWin Smart Hub</b><small>LIVE SYSTEM DASHBOARD</small></div></div><div class="topright"><a class="nav" href="/">← Управление</a><div class="pill"><i class="led" id="liveLed"></i><span id="liveState">CONNECTING</span></div></div></header>
 <section class="intro"><div><div class="eyebrow">OVERVIEW / REAL-TIME TELEMETRY</div><h1>System Core</h1><p>Живая телеметрия, климат и состояние аппаратных подсистем GoodWin Smart Hub.</p></div><div class="stamp">ОБНОВЛЕНИЕ <b id="updated">—</b><br><span id="dateText">Данные устройства</span></div></section>
@@ -4125,17 +4220,20 @@ void updateHubClock() {
 }
 
 // ---------- TFT visual primitives (LovyanGFX / ST7735S) ----------
-static constexpr uint16_t HUB_BG       = 0x0862; // deep blue-black
-static constexpr uint16_t HUB_PANEL    = 0x10A4;
-static constexpr uint16_t HUB_PANEL2   = 0x1928;
-static constexpr uint16_t HUB_LINE     = 0x31AE;
-static constexpr uint16_t HUB_WHITE    = 0xFFFF;
-static constexpr uint16_t HUB_MUTED    = 0x9CF3;
-static constexpr uint16_t HUB_CYAN     = 0x5DDF;
-static constexpr uint16_t HUB_GREEN    = 0x5F76;
-static constexpr uint16_t HUB_YELLOW   = 0xFEA0;
-static constexpr uint16_t HUB_ORANGE   = 0xFC20;
-static constexpr uint16_t HUB_RED      = 0xF986;
+// GOODWIN NEXUS palette: mineral ink, warm porcelain, signal-lime and soft mint.
+static constexpr uint16_t HUB_BG       = 0x0861;
+static constexpr uint16_t HUB_PANEL    = 0x10E3;
+static constexpr uint16_t HUB_PANEL2   = 0x1926;
+static constexpr uint16_t HUB_LINE     = 0x2A27;
+static constexpr uint16_t HUB_WHITE    = 0xF7BD;
+static constexpr uint16_t HUB_MUTED    = 0x94D3;
+static constexpr uint16_t HUB_CYAN     = 0xD7EE;
+static constexpr uint16_t HUB_GREEN    = 0x7F18;
+static constexpr uint16_t HUB_YELLOW   = 0xF6EC;
+static constexpr uint16_t HUB_ORANGE   = 0xFD8D;
+static constexpr uint16_t HUB_RED      = 0xFBAF;
+static constexpr uint16_t HUB_MINT     = 0x7F18;
+static constexpr uint16_t HUB_VIOLET   = 0xB53F;
 static void drawValueBox(int16_t x, int16_t y, int16_t w, int16_t h, uint16_t bg, uint16_t fg, uint8_t textSize, const char *value);
 
 void hubCard(int16_t x, int16_t y, int16_t w, int16_t h, uint16_t fill, uint16_t edge=HUB_LINE) {
@@ -4715,6 +4813,159 @@ static void drawExtendedLayout(int16_t w, int16_t h) {
   drawExtendedLayoutValues();
 }
 
+
+static void drawNexusLayout() {
+  const int16_t w = hubTFT.width(), h = hubTFT.height();
+  if (w < 80 || h < 80) return;
+  const bool landscape = w > h;
+  const uint8_t id = hubLayoutId;
+  uint16_t accent = HUB_CYAN;
+  if (id == 11) accent = HUB_YELLOW;
+  else if (id == 12) accent = HUB_GREEN;
+  else if (id == 13) accent = HUB_VIOLET;
+  else if (id == 29 || id == 30 || id == 31 || id == 33) accent = HUB_WHITE;
+  else if (id == 6 || id == 18 || id == 21 || id == 32) accent = HUB_MINT;
+
+  const bool clockPage = (id == 1 || id == 34 || id == 35);
+  const bool weatherPage = (id == 2 || id == 6 || id == 18 || id == 21 || id == 32 || id == 33);
+  const bool climatePage = (id == 3 || id == 19);
+  const bool lightPage = (id == 5);
+  const bool systemPage = (id == 22 || id == 23 || id == 24 || id == 25 || id == 37 || id == 40 || id == 41);
+  const bool analogPage = (id == 34);
+  (void)analogPage;
+
+  hubTFT.fillScreen(HUB_BG);
+  hubTFT.setTextWrap(false);
+  hubTFT.drawFastVLine(5, 8, h - 16, HUB_LINE);
+  hubTFT.fillCircle(5, 10, 2, accent);
+  hubTFT.setTextSize(1);
+  hubTFT.setTextColor(HUB_MUTED);
+  hubTFT.setCursor(12, 8); hubTFT.print("GOODWIN");
+  hubTFT.setTextColor(accent);
+  hubTFT.setCursor(w - 43, 8); hubTFT.print(WiFi.status() == WL_CONNECTED ? "ONLINE" : "LOCAL");
+  hubTFT.drawFastHLine(12, 21, w - 24, HUB_LINE);
+
+  char value[24];
+  char secondary[24];
+  const int16_t left = 13;
+  const int16_t contentW = w - 26;
+  const int16_t footerY = h - 14;
+  const uint16_t panel = HUB_PANEL;
+  const uint16_t panel2 = HUB_PANEL2;
+
+  if (clockPage) {
+    hubTFT.setTextColor(HUB_MUTED); hubTFT.setTextSize(1);
+    hubTFT.setCursor(left, 31); hubTFT.print("LOCAL TIME / YEKATERINBURG");
+    hubTFT.setTextColor(HUB_WHITE); hubTFT.setTextSize(3);
+    const int16_t tw = (int16_t)strlen(timeText.c_str()) * 18;
+    hubTFT.setCursor(max((int16_t)left, (int16_t)((w - tw) / 2)), landscape ? 48 : 65);
+    hubTFT.print(timeText);
+    hubTFT.setTextColor(accent); hubTFT.setTextSize(1);
+    hubTFT.setCursor((w - 60) / 2, landscape ? 81 : 103); hubTFT.print(dateText.substring(0, 10));
+    hubTFT.drawFastHLine(left, h - 34, contentW, HUB_LINE);
+    hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(left, h - 25); hubTFT.print("AMBIENT DISPLAY");
+  } else if (weatherPage) {
+    hubTFT.setTextColor(HUB_MUTED); hubTFT.setTextSize(1);
+    hubTFT.setCursor(left, 31); hubTFT.print("OUTDOOR / LIVE CONDITIONS");
+    if (weatherValid && !isnan(outdoorTempC)) snprintf(value, sizeof(value), "%.1f", outdoorTempC);
+    else strlcpy(value, "--.-", sizeof(value));
+    hubTFT.setTextColor(HUB_WHITE); hubTFT.setTextSize(3);
+    hubTFT.setCursor(left, landscape ? 47 : 54); hubTFT.print(value);
+    hubTFT.setTextSize(2); hubTFT.setTextColor(accent); hubTFT.print(" C");
+    if (weatherValid && !isnan(outdoorWindSpeedKmh)) snprintf(secondary, sizeof(secondary), "WIND %.0f KM/H", outdoorWindSpeedKmh);
+    else strlcpy(secondary, "WEATHER UNAVAILABLE", sizeof(secondary));
+    hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_MUTED);
+    hubTFT.setCursor(left, landscape ? 76 : 88); hubTFT.print(secondary);
+    if (!landscape) {
+      hubTFT.drawRoundRect(left, 108, contentW, 31, 7, HUB_LINE);
+      hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(left + 8, 114); hubTFT.print("HUMIDITY");
+      hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(left + 8, 127);
+      if (weatherValid && !isnan(outdoorHumidity)) { hubTFT.print(outdoorHumidity, 0); hubTFT.print("%"); } else hubTFT.print("--");
+      hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(w / 2 + 5, 114); hubTFT.print("PRESSURE");
+      hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(w / 2 + 5, 127);
+      if (weatherValid && !isnan(outdoorPressureHpa)) hubTFT.print(outdoorPressureHpa, 0); else hubTFT.print("--");
+    } else {
+      hubTFT.drawRoundRect(w / 2, 35, w / 2 - 12, 65, 7, HUB_LINE);
+      hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(w / 2 + 8, 45); hubTFT.print("HUMIDITY");
+      hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(w / 2 + 8, 59);
+      if (weatherValid && !isnan(outdoorHumidity)) { hubTFT.print(outdoorHumidity, 0); hubTFT.print("%"); } else hubTFT.print("--");
+      hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(w / 2 + 8, 77); hubTFT.print("PRESSURE");
+      hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(w / 2 + 8, 89);
+      if (weatherValid && !isnan(outdoorPressureHpa)) hubTFT.print(outdoorPressureHpa, 0); else hubTFT.print("--");
+    }
+  } else if (climatePage) {
+    hubTFT.setTextColor(HUB_MUTED); hubTFT.setTextSize(1);
+    hubTFT.setCursor(left, 31); hubTFT.print("INDOOR / CLIMATE");
+    if (sensorValid) snprintf(value, sizeof(value), "%.1f", indoorTempC); else strlcpy(value, "--.-", sizeof(value));
+    hubTFT.setTextColor(HUB_WHITE); hubTFT.setTextSize(3); hubTFT.setCursor(left, landscape ? 48 : 57); hubTFT.print(value);
+    hubTFT.setTextSize(2); hubTFT.setTextColor(accent); hubTFT.print(" C");
+    hubTFT.drawRoundRect(left, landscape ? 40 : 103, contentW, landscape ? 58 : 36, 7, HUB_LINE);
+    hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(left + 8, landscape ? 48 : 110); hubTFT.print("RELATIVE HUMIDITY");
+    hubTFT.setTextSize(2); hubTFT.setTextColor(HUB_MINT); hubTFT.setCursor(left + 8, landscape ? 66 : 123);
+    if (sensorValid) { hubTFT.print(indoorHumidity, 0); hubTFT.print("%"); } else hubTFT.print("--%");
+  } else if (lightPage) {
+    hubTFT.setTextColor(HUB_MUTED); hubTFT.setTextSize(1);
+    hubTFT.setCursor(left, 31); hubTFT.print("LIGHT / AMBIENCE");
+    hubTFT.setTextColor(ledState ? accent : HUB_MUTED); hubTFT.setTextSize(3);
+    hubTFT.setCursor(left, landscape ? 48 : 56); hubTFT.print(ledState ? "ON" : "OFF");
+    hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_MUTED);
+    hubTFT.setCursor(left, landscape ? 78 : 88); hubTFT.print("OUTPUT LEVEL");
+    hubTFT.drawRoundRect(left, landscape ? 91 : 105, contentW, 9, 4, HUB_LINE);
+    const uint8_t level = ledState ? getSmoothedBrightness() : 0;
+    const int16_t barW = (int16_t)((contentW - 4) * level / 100);
+    if (barW > 0) hubTFT.fillRoundRect(left + 2, (landscape ? 93 : 107), barW, 5, 2, accent);
+    hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(left, landscape ? 109 : 123);
+    hubTFT.print(level); hubTFT.print("%");
+  } else if (systemPage) {
+    hubTFT.setTextColor(HUB_MUTED); hubTFT.setTextSize(1);
+    hubTFT.setCursor(left, 31); hubTFT.print("SYSTEM / TELEMETRY");
+    const uint32_t freeHeap = ESP.getFreeHeap();
+    const uint32_t largest = ESP.getMaxAllocHeap();
+    snprintf(value, sizeof(value), "%u KB", (unsigned)(freeHeap / 1024));
+    hubTFT.setTextColor(HUB_WHITE); hubTFT.setTextSize(3); hubTFT.setCursor(left, 49); hubTFT.print(value);
+    hubTFT.setTextSize(1); hubTFT.setTextColor(accent); hubTFT.setCursor(left, 78); hubTFT.print("FREE HEAP");
+    hubTFT.drawRoundRect(left, 94, contentW, 42, 7, HUB_LINE);
+    hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(left + 8, 102); hubTFT.print("LARGEST BLOCK");
+    snprintf(value, sizeof(value), "%u KB", (unsigned)(largest / 1024));
+    hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(left + 8, 117); hubTFT.print(value);
+    hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(w / 2 + 4, 102); hubTFT.print("WIFI RSSI");
+    hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(w / 2 + 4, 117);
+    if (WiFi.status() == WL_CONNECTED) { hubTFT.print(WiFi.RSSI()); hubTFT.print(" dBm"); } else hubTFT.print("OFFLINE");
+  } else {
+    // The primary NEXUS composition: one dominant indoor reading, one outdoor
+    // counterpoint, then quiet utility metrics. This remains legible at 128x160.
+    hubTFT.setTextColor(HUB_MUTED); hubTFT.setTextSize(1);
+    hubTFT.setCursor(left, 31); hubTFT.print("HOME ATMOSPHERE");
+    if (sensorValid) snprintf(value, sizeof(value), "%.1f", indoorTempC); else strlcpy(value, "--.-", sizeof(value));
+    hubTFT.setTextColor(HUB_WHITE); hubTFT.setTextSize(3); hubTFT.setCursor(left, landscape ? 42 : 48); hubTFT.print(value);
+    hubTFT.setTextSize(2); hubTFT.setTextColor(accent); hubTFT.print(" C");
+    hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(left, landscape ? 72 : 80); hubTFT.print("INDOOR TEMPERATURE");
+    if (!landscape) {
+      hubTFT.drawRoundRect(left, 99, contentW, 40, 7, HUB_LINE);
+      hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(left + 8, 106); hubTFT.print("OUTSIDE");
+      hubTFT.setTextColor(HUB_WHITE); hubTFT.setTextSize(2); hubTFT.setCursor(left + 8, 120);
+      if (weatherValid) { hubTFT.print(outdoorTempC, 1); hubTFT.print("C"); } else hubTFT.print("--.-C");
+      hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(w / 2 + 5, 106); hubTFT.print("ROOM RH");
+      hubTFT.setTextColor(HUB_MINT); hubTFT.setCursor(w / 2 + 5, 124);
+      if (sensorValid) { hubTFT.print(indoorHumidity, 0); hubTFT.print("%"); } else hubTFT.print("--%");
+    } else {
+      hubTFT.drawRoundRect(w / 2, 34, w / 2 - 12, 64, 7, HUB_LINE);
+      hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(w / 2 + 8, 44); hubTFT.print("OUTSIDE");
+      hubTFT.setTextColor(HUB_WHITE); hubTFT.setTextSize(2); hubTFT.setCursor(w / 2 + 8, 59);
+      if (weatherValid) { hubTFT.print(outdoorTempC, 1); hubTFT.print("C"); } else hubTFT.print("--.-C");
+      hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(w / 2 + 8, 80); hubTFT.print("ROOM RH");
+      hubTFT.setTextColor(HUB_MINT); hubTFT.setCursor(w / 2 + 8, 90);
+      if (sensorValid) { hubTFT.print(indoorHumidity, 0); hubTFT.print("%"); } else hubTFT.print("--%");
+    }
+  }
+
+  hubTFT.drawFastHLine(left, footerY - 5, contentW, HUB_LINE);
+  hubTFT.setTextSize(1); hubTFT.setTextColor(accent);
+  hubTFT.setCursor(left, footerY); hubTFT.print(HUB_LAYOUT_NAMES[id < HUB_LAYOUT_COUNT ? id : 0]);
+  hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(w - 26, footerY); hubTFT.print("GW");
+}
+
+
 void drawSmartHub() {
   // Structural changes use one atomic RGB332 scene. The raw SPI benchmark is direct.
   if (hubLayoutId == 7) {
@@ -4744,6 +4995,11 @@ void drawSmartHub() {
     }
     hubRenderTarget = &hubDisplay;
     hubDisplay.fillScreen(0x0000);
+    return;
+  }
+  if (hubLayoutId != 7) {
+    drawNexusLayout();
+    pushChangedTftFrame();
     return;
   }
   static bool firstFrameLogged = false;
@@ -5473,12 +5729,12 @@ static void drawSaverCanvasBackdrop(lgfx::LGFX_Sprite &cv, int16_t w, int16_t h)
     }
     return;
   }
-  // RGB332 quantizes dark gradients heavily; increase luminance separation.
-  cv.fillGradientRect(0, 0, w, h, 0x294F, 0x0841);
-  cv.drawFastHLine(8, 3, w - 16, 0x3A8F);
-  cv.drawFastHLine(8, h - 4, w - 16, 0x294F);
-  cv.drawPixel(8, 8, 0x5B4F);
-  cv.drawPixel(w - 9, 8, 0x5B4F);
+  // NEXUS ambient field: a quiet mineral-green atmosphere with precise edge accents.
+  cv.fillGradientRect(0, 0, w, h, 0x18C6, 0x0841);
+  cv.drawFastHLine(8, 3, w - 16, 0x4D4A);
+  cv.drawFastHLine(8, h - 4, w - 16, 0x2947);
+  cv.drawPixel(8, 8, 0xD7EE);
+  cv.drawPixel(w - 9, 8, 0x7F18);
 }
 
 static void drawHubScreenSaverFrame() {
@@ -6407,8 +6663,8 @@ void updateSmartHub() {
   // The default Atmosphere layout uses small atomic value patches. A full
   // off-screen scene is reserved for structural changes and layout transitions.
   const bool hasLiveChanges = hubClockDirty || hubSensorDirty || hubWeatherDirty || hubLightDirty;
-  if (hasLiveChanges && !hubDisplayDirty && hubLayoutId == 0 &&
-      !hubSaverActive && hubDisplayEnabled) {
+  if (false && hasLiveChanges && !hubDisplayDirty && hubLayoutId == 0 &&
+      !hubSaverActive && hubDisplayEnabled) { // NEXUS renderer owns the full composition; legacy patches are disabled.
     if (hubClockDirty) drawDashboardClockPartial();
     if (hubSensorDirty) drawLayoutSensorPartial();
     if (hubWeatherDirty) drawLayoutWeatherPartial();
