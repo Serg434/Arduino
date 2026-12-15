@@ -5025,10 +5025,17 @@ static void drawNexusLayout() {
     if (sensorValid) snprintf(value, sizeof(value), "%.1f", indoorTempC); else strlcpy(value, "--.-", sizeof(value));
     hubTFT.setTextColor(HUB_WHITE); hubTFT.setTextSize(3); hubTFT.setCursor(left, landscape ? 48 : 57); hubTFT.print(value);
     hubTFT.setTextSize(2); hubTFT.setTextColor(accent); hubTFT.print(" C");
-    hubTFT.drawRoundRect(left, landscape ? 40 : 103, contentW, landscape ? 58 : 36, 7, HUB_LINE);
-    hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(left + 8, landscape ? 48 : 110); hubTFT.print("RELATIVE HUMIDITY");
-    hubTFT.setTextSize(2); hubTFT.setTextColor(HUB_MINT); hubTFT.setCursor(left + 8, landscape ? 66 : 123);
-    if (sensorValid) { hubTFT.print(indoorHumidity, 0); hubTFT.print("%"); } else hubTFT.print("--%");
+    if (!landscape) {
+      hubTFT.drawRoundRect(left, 103, contentW, 36, 7, HUB_LINE);
+      hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(left + 8, 110); hubTFT.print("RELATIVE HUMIDITY");
+      hubTFT.setTextSize(2); hubTFT.setTextColor(HUB_MINT); hubTFT.setCursor(left + 8, 123);
+      if (sensorValid) { hubTFT.print(indoorHumidity, 0); hubTFT.print("%"); } else hubTFT.print("--%");
+    } else {
+      hubTFT.drawRoundRect(w / 2, 36, w / 2 - 12, 62, 7, HUB_LINE);
+      hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_MUTED); hubTFT.setCursor(w / 2 + 8, 47); hubTFT.print("HUMIDITY");
+      hubTFT.setTextSize(2); hubTFT.setTextColor(HUB_MINT); hubTFT.setCursor(w / 2 + 8, 64);
+      if (sensorValid) { hubTFT.print(indoorHumidity, 0); hubTFT.print("%"); } else hubTFT.print("--%");
+    }
   } else if (lightPage) {
     hubTFT.setTextColor(HUB_MUTED); hubTFT.setTextSize(1);
     hubTFT.setCursor(left, 31); hubTFT.print("LIGHT / AMBIENCE");
@@ -6691,9 +6698,6 @@ static bool drawNexusLivePartials() {
 
   // Main ambient screen: only the changing numbers are transferred.
   if (id == 0) {
-    if (hubClockDirty) {
-      drawValueBox(13, 8, 52, 10, HUB_BG, HUB_MUTED, 1, timeText.c_str());
-    }
     if (hubSensorDirty) {
       snprintf(value, sizeof(value), sensorValid ? "%.1f" : "--.-", sensorValid ? indoorTempC : 0.0f);
       drawValueBox(13, 48, 72, 26, HUB_BG, HUB_WHITE, 3, value);
@@ -6708,7 +6712,7 @@ static bool drawNexusLivePartials() {
   }
 
   // The clock family can update without repainting the dial or background.
-  if ((id == 1 || id == 29 || id == 35) && !hubClockDirty == false) {
+  if ((id == 1 || id == 29 || id == 35) && hubClockDirty) {
     if (!landscape) drawValueBox((w - 90) / 2, 65, 90, 26, HUB_BG, HUB_WHITE, 3, timeText.c_str());
     else drawValueBox((w - 90) / 2, 48, 90, 26, HUB_BG, HUB_WHITE, 3, timeText.c_str());
     return true;
@@ -6727,6 +6731,11 @@ static bool drawNexusLivePartials() {
         drawValueBox(21, 127, 40, 10, HUB_BG, HUB_WHITE, 1, value);
         snprintf(value, sizeof(value), weatherValid && !isnan(outdoorPressureHpa) ? "%.0f" : "--", weatherValid ? outdoorPressureHpa : 0.0f);
         drawValueBox(w / 2 + 5, 127, 45, 10, HUB_BG, HUB_WHITE, 1, value);
+      } else {
+        snprintf(value, sizeof(value), weatherValid && !isnan(outdoorHumidity) ? "%.0f%%" : "--%", weatherValid ? outdoorHumidity : 0.0f);
+        drawValueBox(w / 2 + 8, 59, 48, 12, HUB_BG, HUB_WHITE, 1, value);
+        snprintf(value, sizeof(value), weatherValid && !isnan(outdoorPressureHpa) ? "%.0f" : "--", weatherValid ? outdoorPressureHpa : 0.0f);
+        drawValueBox(w / 2 + 8, 89, 48, 12, HUB_BG, HUB_WHITE, 1, value);
       }
     }
     return true;
