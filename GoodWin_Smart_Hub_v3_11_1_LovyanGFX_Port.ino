@@ -212,7 +212,7 @@ public:
   GoodWinTFT() {
     {
       auto cfg = _bus.config();
-      cfg.spi_host = VSPI_HOST;
+      cfg.spi_host = SPI3_HOST; // ESP32 VSPI peripheral (IDF 5.5 compatibility)
       cfg.spi_mode = 0;
       cfg.freq_write = 20000000;
       cfg.freq_read = 16000000;
