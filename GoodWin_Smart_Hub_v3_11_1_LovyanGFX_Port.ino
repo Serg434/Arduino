@@ -4969,7 +4969,7 @@ void drawSmartHub() {
     hubTFT.setTextSize(2); hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(34, 108);
     if (weatherValid) hubTFT.printf("%.1fC", outdoorTempC); else hubTFT.print("--.-C");
     hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_CYAN); hubTFT.setCursor(89, 113);
-    if (weatherValid) hubTFT.printf("%.0fkm/h", outdoorWindSpeedKmh); else hubTFT.print("--");
+    if (weatherValid) hubTFT.printf("W%.0f", outdoorWindSpeedKmh); else hubTFT.print("W--");
     hubCard(5, 133, 118, 21, HUB_PANEL2, HUB_YELLOW);
     hubTFT.fillCircle(15, 143, 3, lightOn ? HUB_YELLOW : HUB_MUTED);
     hubTFT.setTextSize(1); hubTFT.setTextColor(HUB_WHITE); hubTFT.setCursor(25, 139);
@@ -5171,6 +5171,8 @@ static void drawLayoutWeatherPartial() {
   if (hubLayoutId == 0) {
     snprintf(value, sizeof(value), weatherValid ? "%.1fC" : "--.-C", weatherValid ? outdoorTempC : 0.0f);
     if (landscape) {
+      hubTFT.fillRect(84, 46, 22, 22, HUB_PANEL2);
+      hubWeatherIcon(96, 56, 1);
       drawValueBox(88, 65, 61, 20, HUB_PANEL2, HUB_WHITE, 2, value);
       snprintf(value, sizeof(value), weatherValid ? "W %.0fkm/h" : "W --", weatherValid ? outdoorWindSpeedKmh : 0.0f);
       drawValueBox(88, 82, 61, 10, HUB_PANEL2, HUB_CYAN, 1, value);
@@ -6252,8 +6254,8 @@ static void drawHubScreenSaverFrame() {
       cv.setTextColor(HUB_MUTED, HUB_BG);
       cv.setCursor(7, h - 11);
       char liveFooter[30];
-      if (sensorValid && weatherValid) snprintf(liveFooter, sizeof(liveFooter), "IN %.1fC  OUT %.1fC", indoorTempC, outdoorTempC);
-      else if (sensorValid) snprintf(liveFooter, sizeof(liveFooter), "IN %.1fC  OUT --.-C", indoorTempC);
+      if (sensorValid && weatherValid) snprintf(liveFooter, sizeof(liveFooter), "IN%.1fC OUT%.1fC", indoorTempC, outdoorTempC);
+      else if (sensorValid) snprintf(liveFooter, sizeof(liveFooter), "IN%.1fC OUT--.-C", indoorTempC);
       else strlcpy(liveFooter, "GOODWIN / ESP32", sizeof(liveFooter));
       cv.print(liveFooter);
       cv.fillCircle(w - 9, h - 10, 2, WiFi.status() == WL_CONNECTED ? HUB_GREEN : HUB_RED);
