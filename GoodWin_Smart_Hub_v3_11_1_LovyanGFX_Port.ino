@@ -1880,7 +1880,7 @@ void publishMqttStateNow() {
 static constexpr size_t MQTT_DISCOVERY_PAYLOAD_CAPACITY = 2048;
 static constexpr size_t MQTT_DISCOVERY_TOPIC_CAPACITY = 192;
 static char mqttDiscoveryPayload[MQTT_DISCOVERY_PAYLOAD_CAPACITY];
-static StaticJsonDocument<1536> mqttDiscoveryValidationDoc;
+static JsonDocument mqttDiscoveryValidationDoc;
 
 class MqttJsonWriter {
 public:
@@ -5105,7 +5105,7 @@ static void drawLayoutWeatherPartial() {
       drawValueBox(54,29,100,26,HUB_BG,HUB_WHITE,3,value);
       snprintf(value,sizeof(value),weatherValid&&!isnan(outdoorFeelsLikeC)?"FEELS %.1fC":"FEELS --",weatherValid?outdoorFeelsLikeC:0.0f);
       drawValueBox(56,58,96,12,HUB_BG,HUB_MUTED,1,value);
-      snprintf(value,sizeof(value),weatherValid&&!isnan(outdoorHumidity)?"%.0f%%":"--%",weatherValid?outdoorHumidity:0.0f);
+      snprintf(value,sizeof(value),weatherValid&&!isnan(outdoorHumidity)?"%.0f%%":"--%%",weatherValid?outdoorHumidity:0.0f);
       drawValueBox(10,98,58,17,HUB_PANEL,HUB_CYAN,2,value);
       snprintf(value,sizeof(value),weatherValid&&!isnan(outdoorPressureHpa)?"%.0f":"----",weatherValid?outdoorPressureHpa:0.0f);
       drawValueBox(87,98,61,17,HUB_PANEL2,HUB_WHITE,2,value);
@@ -5119,7 +5119,7 @@ static void drawLayoutWeatherPartial() {
       drawValueBox(5,28,90,26,HUB_BG,HUB_WHITE,3,value);
       snprintf(value,sizeof(value),weatherValid&&!isnan(outdoorFeelsLikeC)?"FEELS %.1fC":"FEELS --",weatherValid?outdoorFeelsLikeC:0.0f);
       drawValueBox(7,60,112,12,HUB_BG,HUB_MUTED,1,value);
-      snprintf(value,sizeof(value),weatherValid&&!isnan(outdoorHumidity)?"%.0f%%":"--%",weatherValid?outdoorHumidity:0.0f);
+      snprintf(value,sizeof(value),weatherValid&&!isnan(outdoorHumidity)?"%.0f%%":"--%%",weatherValid?outdoorHumidity:0.0f);
       drawValueBox(9,94,48,14,HUB_PANEL,HUB_CYAN,2,value);
       snprintf(value,sizeof(value),weatherValid&&!isnan(outdoorPressureHpa)?"%.0f":"----",weatherValid?outdoorPressureHpa:0.0f);
       drawValueBox(70,94,48,14,HUB_PANEL2,HUB_WHITE,2,value);
@@ -6412,7 +6412,7 @@ static bool fetchOpenMeteo(WeatherSnapshot &v) {
     return false;
   }
 
-  StaticJsonDocument<1024> filter;
+  JsonDocument filter;
   filter["current"]["temperature_2m"] = true;
   filter["current"]["relative_humidity_2m"] = true;
   filter["current"]["apparent_temperature"] = true;
@@ -6427,7 +6427,7 @@ static bool fetchOpenMeteo(WeatherSnapshot &v) {
   filter["hourly"]["time"][0] = true;
   filter["hourly"]["precipitation_probability"][0] = true;
   filter["hourly"]["precipitation"][0] = true;
-  DynamicJsonDocument doc(4096);
+  JsonDocument doc;
   DeserializationError err = deserializeJson(doc, https.getStream(), DeserializationOption::Filter(filter));
   https.end();
   if (err) {
@@ -6502,7 +6502,7 @@ static bool fetchWttr(WeatherSnapshot &v) {
     return false;
   }
 
-  StaticJsonDocument<768> filter;
+  JsonDocument filter;
   filter["current_condition"][0]["temp_C"] = true;
   filter["current_condition"][0]["FeelsLikeC"] = true;
   filter["current_condition"][0]["humidity"] = true;
@@ -6513,7 +6513,7 @@ static bool fetchWttr(WeatherSnapshot &v) {
   filter["current_condition"][0]["uvIndex"] = true;
   filter["current_condition"][0]["precipMM"] = true;
   filter["current_condition"][0]["weatherCode"] = true;
-  DynamicJsonDocument doc(1536);
+  JsonDocument doc;
   DeserializationError err = deserializeJson(doc, https.getStream(), DeserializationOption::Filter(filter));
   https.end();
   if (err) {
@@ -6576,7 +6576,7 @@ static bool fetchMetNo(WeatherSnapshot &v) {
     return false;
   }
 
-  StaticJsonDocument<1024> filter;
+  JsonDocument filter;
   JsonObject details = filter["properties"]["timeseries"][0]["data"]["instant"]["details"].to<JsonObject>();
   details["air_temperature"] = true;
   details["relative_humidity"] = true;
@@ -6586,7 +6586,7 @@ static bool fetchMetNo(WeatherSnapshot &v) {
   details["cloud_area_fraction"] = true;
   details["ultraviolet_index_clear_sky"] = true;
   filter["properties"]["timeseries"][0]["data"]["next_1_hours"]["details"]["precipitation_amount"] = true;
-  DynamicJsonDocument doc(2048);
+  JsonDocument doc;
   DeserializationError err = deserializeJson(doc, https.getStream(), DeserializationOption::Filter(filter));
   https.end();
   if (err) {
