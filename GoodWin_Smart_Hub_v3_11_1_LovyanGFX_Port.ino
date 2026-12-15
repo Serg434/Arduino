@@ -6607,30 +6607,49 @@ static void hubAISaveMemory(bool force = false) {
   if (!force && hubAILastPersistAttemptAt &&
       (uint32_t)(now - hubAILastPersistAttemptAt) < NVS_RETRY_INTERVAL_MS) return;
   hubAILastPersistAttemptAt = now;
+
+  // The climate model is updated by the main task while weather learning runs
+  // in its worker. Copy a coherent snapshot quickly; never hold the spinlock
+  // while writing Flash.
+  uint32_t events, anomalies;
+  uint16_t samples;
+  float tempMean, humidityMean, tempVariance, humidityVariance;
+  HubAIProviderMemory providers[3];
+  portENTER_CRITICAL(&hubDataMux);
+  events = hubAIEvents;
+  anomalies = hubAIAnomalyCount;
+  samples = hubAISensorSamples;
+  tempMean = hubAITempMean;
+  humidityMean = hubAIHumidityMean;
+  tempVariance = hubAITempVariance;
+  humidityVariance = hubAIHumidityVariance;
+  for (uint8_t i = 0; i < 3; ++i) providers[i] = hubAIProvider[i];
+  portEXIT_CRITICAL(&hubDataMux);
+
   Preferences p;
   if (!p.begin("hubai", false)) {
     LOG_ERR("LOCAL AI NVS namespace unavailable; learning remains in RAM");
     return;
   }
   bool ok = true;
-  ok = (p.putUInt("events", hubAIEvents) == 4) && ok;
-  ok = (p.putUInt("anoms", hubAIAnomalyCount) == 4) && ok;
-  ok = (p.putUShort("samples", hubAISensorSamples) == 2) && ok;
-  if (isfinite(hubAITempMean)) ok = (p.putFloat("tmean", hubAITempMean) == 4) && ok;
-  if (isfinite(hubAIHumidityMean)) ok = (p.putFloat("hmean", hubAIHumidityMean) == 4) && ok;
-  ok = (p.putFloat("tvar", hubAITempVariance) == 4) && ok;
-  ok = (p.putFloat("hvar", hubAIHumidityVariance) == 4) && ok;
+  ok = (p.putUInt("events", events) == 4) && ok;
+  ok = (p.putUInt("anoms", anomalies) == 4) && ok;
+  ok = (p.putUShort("samples", samples) == 2) && ok;
+  if (isfinite(tempMean)) ok = (p.putFloat("tmean", tempMean) == 4) && ok;
+  if (isfinite(humidityMean)) ok = (p.putFloat("hmean", humidityMean) == 4) && ok;
+  ok = (p.putFloat("tvar", tempVariance) == 4) && ok;
+  ok = (p.putFloat("hvar", humidityVariance) == 4) && ok;
   for (uint8_t i = 0; i < 3; ++i) {
     char key[8];
-    snprintf(key, sizeof(key), "ok%u", i); ok = (p.putUShort(key, hubAIProvider[i].success) == 2) && ok;
-    snprintf(key, sizeof(key), "bad%u", i); ok = (p.putUShort(key, hubAIProvider[i].failure) == 2) && ok;
-    snprintf(key, sizeof(key), "lat%u", i); ok = (p.putUInt(key, hubAIProvider[i].avgLatencyMs) == 4) && ok;
-    snprintf(key, sizeof(key), "st%u", i); ok = (p.putUChar(key, hubAIProvider[i].failureStreak) == 1) && ok;
-    snprintf(key, sizeof(key), "err%u", i); ok = (p.putUChar(key, hubAIProvider[i].lastErrorClass) == 1) && ok;
+    snprintf(key, sizeof(key), "ok%u", i); ok = (p.putUShort(key, providers[i].success) == 2) && ok;
+    snprintf(key, sizeof(key), "bad%u", i); ok = (p.putUShort(key, providers[i].failure) == 2) && ok;
+    snprintf(key, sizeof(key), "lat%u", i); ok = (p.putUInt(key, providers[i].avgLatencyMs) == 4) && ok;
+    snprintf(key, sizeof(key), "st%u", i); ok = (p.putUChar(key, providers[i].failureStreak) == 1) && ok;
+    snprintf(key, sizeof(key), "err%u", i); ok = (p.putUChar(key, providers[i].lastErrorClass) == 1) && ok;
   }
   p.end();
   if (ok) hubAILastPersistAt = now;
-  else LOG_ERR("LOCAL AI NVS write incomplete; retry will occur on the next persistence interval");
+  else LOG_ERR("LOCAL AI NVS write incomplete; retry will occur after backoff");
 }
 
 static void hubAIObserveClimate(float temperature,float humidity){
